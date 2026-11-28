@@ -2,7 +2,7 @@
 
 Aplicación web local para crear cotizaciones con el formato de "Cotización Reparación Grupo de Cables" (resumen por sección en la página 1, detalle de ítems en las siguientes, totales con IVA y condiciones).
 
-No necesita instalar nada: es HTML + CSS + JavaScript.
+Es HTML + CSS + JavaScript, con un pequeño servidor en Node.js sin dependencias. Funciona 100 % local.
 
 ## Cómo abrirlo
 
@@ -12,7 +12,7 @@ Requisito: tener [Node.js](https://nodejs.org) instalado.
 
 1. Crear el acceso directo (solo la primera vez):
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scriptscrear-acceso-directo.ps1
+   powershell -ExecutionPolicy Bypass -File scripts\crear-acceso-directo.ps1
    ```
 2. Doble clic en **Cotizador** en el escritorio: levanta el servidor local en segundo plano y abre el navegador en http://localhost:5577.
    Si ya estaba corriendo, solo abre el navegador.
