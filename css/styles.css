@@ -7,6 +7,7 @@
   --texto: #1d2430;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--texto); background: var(--fondo); font-size: 14px; }
 
@@ -132,7 +133,7 @@ table.tot td:last-child { text-align: right; }
 .notas { border-top: 1px solid #000; padding-top: 2mm; font-size: 7.5pt; line-height: 1.35; }
 .pagnum { text-align: right; margin: 4mm 0 2mm; font-size: 8.5pt !important; }
 .doc-footer { text-align: center; font-family: Arial, sans-serif; font-size: 7.5pt; color: #444; margin: 0 -10mm; }
-.doc-footer .suc { letter-spacing: .1px; }
+.doc-footer .suc { font-size: 6.8pt; white-space: nowrap; }
 .doc-footer .barra { height: 4mm; background: var(--azul); margin-top: 1.5mm; position: relative; }
 .doc-footer .barra span { position: absolute; right: 0; top: 0; width: 4mm; height: 4mm; background: var(--rojo); }
 
@@ -151,3 +152,4 @@ table.tot td:last-child { text-align: right; }
 /* Contenedor oculto para medir cuánto cabe en una hoja */
 #medidor { position: absolute; left: -9999px; top: 0; visibility: hidden; }
 @media print { #medidor { display: none; } }
+@media print { #preview { zoom: 1 !important; } }

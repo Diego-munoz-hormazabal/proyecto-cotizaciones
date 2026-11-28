@@ -184,11 +184,14 @@
     }
   });
   $("#btnAddSeccion").onclick = () => {
-    const nombre = prompt("Nombre de la sección:", "OTROS");
-    if (!nombre) return;
-    q.secciones.push({ nombre: nombre.toUpperCase(), items: [nuevoItem()] });
+    q.secciones.push({ nombre: "NUEVA SECCIÓN", items: [nuevoItem()] });
     pintarSecciones();
     refrescar();
+    // Deja el nombre seleccionado para escribir el definitivo
+    const inputs = document.querySelectorAll(".sec-nombre");
+    const ultimo = inputs[inputs.length - 1];
+    ultimo.focus();
+    ultimo.select();
   };
 
   // ---------- catálogo (ítems usados antes) ----------
@@ -403,13 +406,24 @@
     construirCatalogo();
     toast(`Cotización #${q.pedido} guardada`);
   };
+  const nombreArchivo = () =>
+    `Cotización ${[q.concepto || "Cotizacion", q.cliente.nombre, q.pedido].filter(Boolean).join(" - ")}`.replace(/[\\/:*?"<>|]/g, "");
   $("#btnImprimir").onclick = () => {
     const prev = document.title;
-    const nombre = [q.concepto || "Cotizacion", q.cliente.nombre, q.pedido].filter(Boolean).join(" - ");
-    document.title = `Cotización ${nombre}`.replace(/[\\/:*?"<>|]/g, "");
+    document.title = nombreArchivo();
     window.print();
     document.title = prev;
   };
+  // En la app de escritorio: guardar PDF directo (sin diálogo de impresión)
+  if (window.escritorio) {
+    $("#btnImprimir").textContent = "Imprimir";
+    $("#btnImprimir").classList.remove("accent");
+    $("#btnPDF").hidden = false;
+    $("#btnPDF").onclick = async () => {
+      const r = await window.escritorio.guardarPDF(nombreArchivo());
+      if (r.ok) toast("PDF guardado");
+    };
+  }
   $("#btnExportar").onclick = () => {
     const blob = new Blob([JSON.stringify(cargarTodas(), null, 2)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `cotizaciones-respaldo-${hoy()}.json` });
@@ -465,7 +479,16 @@
     }
   };
 
+  // ---------- la hoja se ajusta al ancho disponible ----------
+  function ajustarZoom() {
+    const disponible = $(".preview-wrap").clientWidth - 48;
+    const anchoHoja = 816; // 216 mm
+    $("#preview").style.zoom = Math.min(1, Math.max(0.4, disponible / anchoHoja));
+  }
+  window.addEventListener("resize", ajustarZoom);
+
   // ---------- inicio ----------
+  ajustarZoom();
   construirCatalogo();
   cargar(q);
 })();

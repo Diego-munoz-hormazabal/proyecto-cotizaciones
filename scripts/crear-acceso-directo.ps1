@@ -1,15 +1,20 @@
-# Crea el acceso directo "Cotizador" en el escritorio.
-# Uso:  powershell -ExecutionPolicy Bypass -File scripts\crear-acceso-directo.ps1
+# Crea el acceso directo "Cotizador" en el escritorio (abre la app de escritorio).
+# Uso:  npm run acceso-directo
 $proyecto = Split-Path -Parent $PSScriptRoot
+$electron = Join-Path $proyecto 'node_modules\electron\dist\electron.exe'
+if (-not (Test-Path $electron)) {
+  Write-Host "Falta Electron. Ejecuta primero: npm install" -ForegroundColor Red
+  exit 1
+}
 $escritorio = [Environment]::GetFolderPath('Desktop')
 $ruta = Join-Path $escritorio 'Cotizador.lnk'
 
 $sh = New-Object -ComObject WScript.Shell
 $lnk = $sh.CreateShortcut($ruta)
-$lnk.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
-$lnk.Arguments = '"' + (Join-Path $proyecto 'iniciar.vbs') + '"'
+$lnk.TargetPath = $electron
+$lnk.Arguments = '"' + $proyecto + '"'
 $lnk.WorkingDirectory = $proyecto
 $lnk.IconLocation = (Join-Path $proyecto 'assets\icono.ico') + ',0'
-$lnk.Description = 'Abrir el Cotizador (local)'
+$lnk.Description = 'Cotizador'
 $lnk.Save()
 Write-Host "Acceso directo creado: $ruta"
