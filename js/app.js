@@ -88,6 +88,14 @@
     secciones: C.seccionesPorDefecto[tipo].map((n) => ({ nombre: n, items: [nuevoItem(tipo)] })),
   });
 
+  // Nombres de sección de la primera versión (formato Salfa) → nombres actuales
+  function nombreSeccion(nombre, tipo) {
+    const n = nombre.trim().toUpperCase();
+    if (n === "SERV REPUESTOS") return "Repuestos";
+    if (nombre.trim() === "SERVICIOS") return tipo === "servicios" ? "Servicios" : "Mano de obra";
+    return nombre;
+  }
+
   // Completa campos faltantes (también adapta cotizaciones de versiones anteriores)
   function normalizar(c) {
     c = c || {};
@@ -118,7 +126,7 @@
         horas: eq.horas ?? "",
       },
       secciones: (c.secciones && c.secciones.length ? c.secciones : [{ nombre: C.seccionesPorDefecto[tipo][0], items: [] }]).map((s) => ({
-        nombre: s.nombre ?? "",
+        nombre: nombreSeccion(s.nombre ?? "", tipo),
         items: (s.items || []).map((it) => ({
           cant: String(it.cant ?? ""),
           descripcion: it.descripcion ?? "",
@@ -527,9 +535,12 @@
   // ---------- tipo de cotización ----------
   function pintarTipo() {
     document.querySelectorAll("#tipoSel button").forEach((b) => b.classList.toggle("activo", b.dataset.tipo === q.tipo));
-    $("#hintItems").innerHTML = q.tipo === "servicios"
+    const secciones = 'Las <b>secciones</b> son solo títulos para agrupar los ítems en el PDF ' +
+      (q.tipo === "servicios" ? '(ej: "Servicios", "Arriendo de equipos")' : '(ej: "Repuestos", "Mano de obra", "Fabricación")') +
+      '. Puedes renombrarlas, agregar otras o borrarlas; no cambian los cálculos.<br/>';
+    $("#hintItems").innerHTML = secciones + (q.tipo === "servicios"
       ? 'Indica el <b>valor neto</b> y la <b>unidad</b> (por hectárea, por metro lineal, por día…). La <b>cantidad</b> es opcional: si la pones (ej: 12 hectáreas) se calcula el total; si no, el servicio queda como tarifa.'
-      : 'Cantidad acepta texto (ej: <code>NA</code>, <code>5mts</code>). El precio es opcional: si cobras un monto global, déjalo vacío y usa el campo de abajo.';
+      : 'Cantidad acepta texto (ej: <code>NA</code>, <code>5mts</code>). El precio es opcional: si cobras un monto global, déjalo vacío y usa el campo de abajo.');
   }
   $("#tipoSel").onclick = (e) => {
     const b = e.target.closest("button[data-tipo]");

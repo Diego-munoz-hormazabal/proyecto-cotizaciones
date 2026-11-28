@@ -15,7 +15,7 @@ npm install
 npm run acceso-directo
 ```
 
-Esto descarga Electron y crea el ícono **Cotizador** en el escritorio. Doble clic en él para abrir la app.
+Esto descarga Electron y crea el ícono **AgroCosecha Cotizaciones** en el escritorio. Doble clic en él para abrir la app.
 Si ya está abierta, el ícono trae la ventana al frente.
 
 También se puede abrir desde VS Code con `npm start`.
@@ -48,7 +48,7 @@ Cada cotización tiene un **estado** (Pendiente / Aceptada / Rechazada) que se c
 
 - `js/config.js` — datos de la empresa (RUT, giro, dirección, teléfono), N° inicial, IVA, unidades, secciones sugeridas y condiciones por defecto de cada tipo.
 - Logo: `assets/logo.png`.
-- Ícono del acceso directo: `assets/icono.ico` (se regenera con `node scripts/generar-icono.js`).
+- Ícono de la app: `assets/icono.ico`, generado desde el logo con `npm run icono` (después ejecuta `npm run acceso-directo`).
 
 ## Cálculos
 

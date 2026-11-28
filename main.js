@@ -15,6 +15,9 @@ if (!app.requestSingleInstanceLock()) {
     win.focus();
   });
 
+  // Identificador propio: la barra de tareas de Windows muestra el ícono de la app
+  if (process.platform === "win32") app.setAppUserModelId("cl.agrocosecha.cotizaciones");
+
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     win = new BrowserWindow({
@@ -22,7 +25,7 @@ if (!app.requestSingleInstanceLock()) {
       height: 950,
       minWidth: 900,
       minHeight: 600,
-      title: "Cotizador",
+      title: "AgroCosecha · Cotizaciones",
       icon: path.join(__dirname, "assets", "icono.ico"),
       backgroundColor: "#eef1f5",
       show: false,
