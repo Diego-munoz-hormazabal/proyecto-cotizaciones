@@ -37,7 +37,7 @@ Arriba del editor eliges el tipo:
 2. Completa fecha, tipo de trabajo, campo y cliente. Si escribes un viñedo ya usado, se rellenan sus datos.
 3. Agrega ítems por sección. **Enter** en una fila agrega otra; ⧉ duplica la fila. Las descripciones ya usadas completan su último precio (y unidad).
 4. **Monto global** (opcional): un solo monto para cobrar el trabajo completo sin poner precio a cada ítem. Se suma a los ítems con precio y sobre el total se calcula el IVA.
-5. **Condiciones y observaciones**: cada tipo trae un texto predefinido. Puedes editarlo solo para esa cotización, **↺ Restaurar** el predefinido, o **★ Guardar como predefinido** para las próximas cotizaciones de ese tipo.
+5. **Condiciones y observaciones**: traen el texto de las cotizaciones de AgroCosecha (petróleo, tractor, traslado y órdenes de compra). Puedes editarlo solo para esa cotización, **↺ Restaurar** el predefinido, o **★ Guardar como predefinido** para las próximas cotizaciones de ese tipo.
 6. **Guardar** (o Ctrl+S), **Guardar PDF**, **Duplicar** (copia con N° nuevo), **Respaldar / Importar**.
 
 ## Historial

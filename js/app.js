@@ -144,7 +144,9 @@
       })),
       montoGlobal: c.montoGlobal ?? "",
       montoGlobalEtiqueta: c.montoGlobalEtiqueta ?? C.etiquetaMontoGlobal,
-      condiciones: c.condiciones ?? condPredef(tipo),
+      // El texto provisorio de una versión anterior se reemplaza por el predefinido
+      condiciones: c.condiciones == null || c.condiciones.startsWith("Los valores indicados son netos; el IVA se agrega al total.")
+        ? condPredef(tipo) : c.condiciones,
       formaPago: c.formaPago ?? C.formaPagoPorDefecto,
       validez: c.validez ?? C.validezPorDefecto,
       actualizado: c.actualizado,
