@@ -38,7 +38,8 @@ Arriba del editor eliges el tipo:
 3. Agrega ítems por sección. **Enter** en una fila agrega otra; ⧉ duplica la fila. Las descripciones ya usadas completan su último precio (y unidad).
 4. **Monto global** (opcional): un solo monto para cobrar el trabajo completo sin poner precio a cada ítem. Se suma a los ítems con precio y sobre el total se calcula el IVA.
 5. **Condiciones y observaciones**: traen el texto de las cotizaciones de AgroCosecha (petróleo, tractor, traslado y órdenes de compra). Puedes editarlo solo para esa cotización, **↺ Restaurar** el predefinido, o **★ Guardar como predefinido** para las próximas cotizaciones de ese tipo.
-6. **Guardar** (o Ctrl+S), **Guardar PDF**, **Duplicar** (copia con N° nuevo), **Respaldar / Importar**.
+6. **Datos para transferencia**: el PDF muestra los datos bancarios junto a los totales. Se pueden ocultar en cada cotización con la casilla "Incluir datos para transferencia".
+7. **Guardar** (o Ctrl+S), **Guardar PDF**, **Duplicar** (copia con N° nuevo), **Respaldar / Importar**.
 
 ## Historial
 
@@ -47,6 +48,7 @@ Cada cotización tiene un **estado** (Pendiente / Aceptada / Rechazada) que se c
 
 ## Personalizar
 
+- `js/config.local.js` — **datos bancarios** (archivo local, no se sube a GitHub). En otro computador, copia `js/config.local.ejemplo.js` como `js/config.local.js` y complétalo.
 - `js/config.js` — datos de la empresa (RUT, giro, dirección, teléfono), N° inicial, IVA, unidades, secciones sugeridas y condiciones por defecto de cada tipo.
 - Logo: `assets/logo.png`.
 - Ícono de la app: `assets/icono.ico`, generado desde el logo con `npm run icono` (después ejecuta `npm run acceso-directo`).

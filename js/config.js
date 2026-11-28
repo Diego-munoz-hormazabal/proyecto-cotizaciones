@@ -19,6 +19,9 @@ window.CONFIG = {
     telefono: "(569) 8435 4071",
     correo: "",
   },
+  // Datos para transferencias: se definen en js/config.local.js (archivo local, no se sube a GitHub).
+  // Ver js/config.local.ejemplo.js. Si no hay datos, el recuadro no aparece en el PDF.
+  banco: null,
   logo: "assets/logo.png",
   titulo: "Cotización de Servicios",
 

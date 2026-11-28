@@ -148,6 +148,7 @@
       condiciones: c.condiciones == null || c.condiciones.startsWith("Los valores indicados son netos; el IVA se agrega al total.")
         ? condPredef(tipo) : c.condiciones,
       formaPago: c.formaPago ?? C.formaPagoPorDefecto,
+      mostrarBanco: c.mostrarBanco ?? true,
       validez: c.validez ?? C.validezPorDefecto,
       actualizado: c.actualizado,
     };
@@ -178,7 +179,10 @@
 
   // ---------- editor: campos simples ----------
   function pintarCampos() {
-    document.querySelectorAll("[data-f]").forEach((el) => (el.value = get(q, el.dataset.f) ?? ""));
+    document.querySelectorAll("[data-f]").forEach((el) => {
+      if (el.type === "checkbox") el.checked = !!get(q, el.dataset.f);
+      else el.value = get(q, el.dataset.f) ?? "";
+    });
     validarTelefono($('[data-f="cliente.telefono"]'));
   }
   // ---------- teléfono chileno: 9 dígitos (+56 opcional) ----------
@@ -220,7 +224,7 @@
       if (!el.classList.contains("invalido")) $("#avisoTelefono").hidden = true;
       else validarTelefono(el);
     }
-    set(q, el.dataset.f, el.value);
+    set(q, el.dataset.f, el.type === "checkbox" ? el.checked : el.value);
     if (el.dataset.f === "cliente.vinedo") autocompletarCliente(el.value);
     refrescar();
   });
@@ -503,9 +507,25 @@
     ].filter(Boolean).join("<br/>");
     return `
       <div class="cierre">
-        ${totales}
+        <div class="cierre-fila">
+          ${q.mostrarBanco ? bloqueBanco() : ""}
+          ${totales}
+        </div>
         ${extras ? `<p class="extras">${extras}</p>` : ""}
         ${q.condiciones.trim() ? `<div class="condiciones"><div class="caja-tit">Condiciones</div><div class="cond-txt">${esc(q.condiciones).replace(/\n/g, "<br/>")}</div></div>` : ""}
+      </div>`;
+  }
+  function bloqueBanco() {
+    const b = C.banco;
+    if (!b || !b.numero) return "";
+    const fila = (l, v) => (v ? `<tr><th>${l}</th><td>${esc(v)}</td></tr>` : "");
+    return `
+      <div class="caja banco">
+        <div class="caja-tit">Datos para transferencia</div>
+        <table class="kv">
+          ${fila("Titular", b.titular)}${fila("RUT", b.rut)}${fila("Banco", b.banco)}
+          ${fila("Tipo de cuenta", b.tipoCuenta)}${fila("N° de cuenta", b.numero)}${fila("Correo", b.correo)}
+        </table>
       </div>`;
   }
   function pagina(primera, filas, col, pag, conCierre, t) {

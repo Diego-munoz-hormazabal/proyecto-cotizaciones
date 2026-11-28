@@ -94,6 +94,7 @@
         <div class="grid">
           <label>Forma de pago<input data-f="formaPago" placeholder="Ej: 30 días (opcional)" /></label>
           <label>Validez de la cotización<input data-f="validez" placeholder="Ej: 30 días (opcional)" /></label>
+          <label class="full check"><input type="checkbox" data-f="mostrarBanco" /> Incluir datos para transferencia en el PDF</label>
           <label class="full">Condiciones / observaciones<textarea data-f="condiciones" rows="7"></textarea></label>
         </div>
         <div class="cond-acciones">
@@ -150,6 +151,7 @@
   <div id="toast" class="no-print"></div>
 
   <script src="js/config.js"></script>
+  <script src="js/config.local.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
