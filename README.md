@@ -6,12 +6,28 @@ No necesita instalar nada: es HTML + CSS + JavaScript.
 
 ## Cómo abrirlo
 
-**Opción A (más simple):** doble clic en `index.html`.
+Requisito: tener [Node.js](https://nodejs.org) instalado.
 
-**Opción B (desde VS Code):**
-1. Abre la carpeta `Proyecto_cotizacion` en VS Code.
-2. Instala la extensión recomendada **Live Server** (VS Code te la sugerirá).
-3. Clic derecho en `index.html` → **Open with Live Server**.
+**Acceso directo en el escritorio (recomendado)**
+
+1. Crear el acceso directo (solo la primera vez):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scriptscrear-acceso-directo.ps1
+   ```
+2. Doble clic en **Cotizador** en el escritorio: levanta el servidor local en segundo plano y abre el navegador en http://localhost:5577.
+   Si ya estaba corriendo, solo abre el navegador.
+3. Para apagar el servidor: doble clic en `detener.vbs` (opcional; consume muy poco).
+
+Todo funciona solo en este computador: el servidor escucha únicamente en 127.0.0.1.
+
+**Desde VS Code**
+
+```powershell
+npm start
+```
+y abre http://localhost:5577.
+
+> Las cotizaciones se guardan en el navegador asociadas a la dirección http://localhost:5577. Usa siempre el mismo navegador y esa dirección.
 
 ## Uso
 
@@ -32,6 +48,7 @@ Si escribes un código de ítem que ya usaste en una cotización guardada, se au
 
 - `js/config.js` — nombre de empresa, sucursal por defecto, IVA, condiciones, notas y pie de página.
 - Logo: guarda tu imagen como `assets/logo.png` (si no existe se muestra el nombre en texto).
+- Ícono del acceso directo: `assets/icono.ico` (se regenera con `node scripts/generar-icono.js`).
 
 ## Cálculos
 
