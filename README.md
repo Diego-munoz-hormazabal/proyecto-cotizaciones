@@ -1,6 +1,6 @@
 # Cotizador
 
-Aplicación para crear cotizaciones con el formato de "Cotización Reparación Grupo de Cables" (resumen por sección en la página 1, detalle de ítems en las siguientes, totales con IVA y condiciones).
+Aplicación para crear las cotizaciones de servicios de **AgroCosecha SpA**: datos del cliente (viñedo, representante, correo), tipo de trabajo y campo, lista de repuestos/trabajos y totales con IVA.
 
 Es una app de escritorio (Electron): se abre en su propia ventana, sin navegador ni servidor, y funciona 100 % local.
 
@@ -26,30 +26,30 @@ Las cotizaciones se guardan dentro de la app (carpeta `%APPDATA%\cotizador`). Us
 
 ## Uso
 
-1. Completa los datos de la cotización, cliente y equipo en el panel izquierdo.
-2. Agrega ítems en cada sección (SERVICIOS, SERV REPUESTOS, o crea otras).
-   - **Total línea** = Cant. × Precio Un. − Desc.%
-   - Marca **Ex.** si el ítem es exento de IVA.
-3. La vista previa de la derecha se actualiza al instante.
-4. **Guardar** — guarda la cotización.
-5. **Guardar PDF** — elige dónde guardar; el PDF se abre al terminar. **Imprimir** abre el diálogo de impresión.
-6. **Mis cotizaciones** — buscar, abrir o borrar cotizaciones guardadas.
-7. **Duplicar** — copia la cotización actual con un N° de pedido nuevo.
-8. **Respaldar (JSON)** / **Importar** — copia de seguridad de todas las cotizaciones.
+1. Completa el N° de cotización, fecha, tipo de trabajo y campo.
+2. Completa el cliente. Si escribes un viñedo que ya usaste, se rellenan representante, correo, etc.
+3. Agrega ítems por sección (Repuestos, Trabajos, Fabricación…):
+   - **Cantidad** acepta texto: `NA`, `5mts`, `-`.
+   - **Precio** es opcional. Si lo dejas vacío no aparece en el PDF.
+   - **Enter** en una fila agrega otra debajo; ⧉ duplica la fila.
+   - Si escribes una descripción ya usada, se completa su último precio.
+4. **Monto global**: para cotizar "Materiales y mano de obra" como un solo monto (se suma a los ítems con precio).
+5. **Condiciones**: vienen con el texto del petróleo y traslado; se pueden editar en cada cotización.
+6. **Guardar**, **Guardar PDF**, **Mis cotizaciones**, **Duplicar** (copia con N° nuevo) y **Respaldar / Importar**.
 
-Si escribes un código de ítem que ya usaste en una cotización guardada, se autocompletan descripción, precio y descuento.
+Si una cotización no tiene montos (por ejemplo, una lista de tarifas por hectárea), el PDF no muestra totales.
 
 ## Personalizar
 
-- `js/config.js` — nombre de empresa, sucursal por defecto, IVA, condiciones, notas y pie de página.
-- Logo: guarda tu imagen como `assets/logo.png` (si no existe se muestra el nombre en texto).
+- `js/config.js` — datos de la empresa (RUT, giro, dirección, teléfono), N° inicial, IVA, secciones sugeridas y condiciones por defecto.
+- Logo: `assets/logo.png`.
 - Ícono del acceso directo: `assets/icono.ico` (se regenera con `node scripts/generar-icono.js`).
 
 ## Cálculos
 
 | Concepto | Fórmula |
 |---|---|
-| Afecto / Exento | suma de líneas según la marca Ex. |
-| Total Neto | suma afecto |
-| Total IVA | Neto × 19 % (redondeado) |
-| Total Pago | Neto + IVA + Exento |
+| Total ítem | Cantidad × Precio − Desc.% (cantidad "NA" cuenta como 1) |
+| Total neto | suma de ítems + monto global |
+| IVA | neto × 19 % (redondeado) |
+| Total | neto + IVA |

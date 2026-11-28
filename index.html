@@ -26,51 +26,55 @@
     <!-- ================= EDITOR ================= -->
     <section class="editor no-print" id="editor">
       <details open>
-        <summary>Datos de la cotización</summary>
+        <summary>Cotización</summary>
         <div class="grid">
-          <label>Pedido N°<input data-f="pedido" /></label>
+          <label>N° de cotización<input data-f="numero" /></label>
           <label>Fecha<input type="date" data-f="fecha" /></label>
-          <label>Sucursal<input data-f="sucursal" /></label>
-          <label>Forma de pago<input data-f="formaPago" /></label>
-          <label>N° Aviso<input data-f="aviso" /></label>
-          <label>N° Orden<input data-f="orden" /></label>
-          <label>Responsable<input data-f="responsable" /></label>
-          <label>No. Pedido (cliente)<input data-f="noPedido" /></label>
-          <label class="full">Concepto<input data-f="concepto" placeholder="REPARACION GRUPO DE CABLES" /></label>
+          <label class="full">Tipo de trabajo<input data-f="tipoTrabajo" placeholder="Mantención Chapodadora doble L Provitis" /></label>
+          <label class="full">Campo<input data-f="campo" placeholder="Buin" /></label>
         </div>
       </details>
 
       <details open>
         <summary>Cliente</summary>
         <div class="grid">
-          <label class="full">Razón social<input data-f="cliente.nombre" /></label>
+          <label class="full">Viñedo / Empresa<input data-f="cliente.vinedo" list="lstVinedos" /></label>
+          <label>Representante<input data-f="cliente.representante" /></label>
+          <label>Correo<input data-f="cliente.correo" type="email" /></label>
           <label>RUT<input data-f="cliente.rut" /></label>
           <label>Teléfono<input data-f="cliente.telefono" /></label>
           <label class="full">Dirección<input data-f="cliente.direccion" /></label>
-          <label class="full">Región / País<input data-f="cliente.region" /></label>
         </div>
+        <p class="hint">Al elegir un viñedo ya usado se completan sus datos.</p>
       </details>
 
-      <details open>
-        <summary>Equipo / Vehículo</summary>
-        <div class="grid g3">
-          <label>Marca<input data-f="equipo.marca" /></label>
+      <details>
+        <summary>Equipo (opcional)</summary>
+        <div class="grid">
+          <label class="full">Equipo<input data-f="equipo.nombre" placeholder="Chapodadora doble L" /></label>
+          <label>Marca<input data-f="equipo.marca" placeholder="Provitis" /></label>
           <label>Modelo<input data-f="equipo.modelo" /></label>
-          <label>Patente<input data-f="equipo.patente" /></label>
-          <label># VIN<input data-f="equipo.vin" /></label>
-          <label>Kms<input data-f="equipo.kms" /></label>
+          <label>N° serie / Patente<input data-f="equipo.serie" /></label>
           <label>Horas<input data-f="equipo.horas" /></label>
-          <label>Año Fab.<input data-f="equipo.anio" /></label>
-          <label>Tipo Comb.<input data-f="equipo.comb" /></label>
-          <label>Tipo<input data-f="equipo.tipo" /></label>
         </div>
       </details>
 
       <details open>
         <summary>Ítems</summary>
-        <p class="hint">Desc.% se aplica sobre Cant. × Precio. Marca "Ex." si el ítem es exento de IVA. Disp.: <code>*</code> stock, <code>**</code> fábrica.</p>
+        <p class="hint">Cantidad acepta texto (ej: <code>NA</code>, <code>5mts</code>). El precio es opcional: si cobras un monto global, déjalo vacío y usa el campo de abajo.</p>
         <div id="secciones"></div>
         <button id="btnAddSeccion" class="small">+ Agregar sección</button>
+      </details>
+
+      <details open>
+        <summary>Monto global y condiciones</summary>
+        <div class="grid">
+          <label>Concepto del monto global<input data-f="montoGlobalEtiqueta" /></label>
+          <label>Monto global neto ($)<input data-f="montoGlobal" type="number" min="0" step="any" placeholder="0" /></label>
+          <label>Forma de pago<input data-f="formaPago" placeholder="Ej: 30 días" /></label>
+          <label>Validez<input data-f="validez" placeholder="Ej: 30 días" /></label>
+          <label class="full">Condiciones / observaciones<textarea data-f="condiciones" rows="5"></textarea></label>
+        </div>
       </details>
 
       <div class="totals-box" id="totalsBox"></div>
@@ -86,17 +90,19 @@
   <dialog id="dlgLista" class="no-print">
     <div class="dlg-head">
       <h2>Mis cotizaciones</h2>
-      <input id="buscar" placeholder="Buscar por cliente, pedido, concepto…" />
+      <input id="buscar" placeholder="Buscar por viñedo, número, trabajo, campo…" />
       <button id="btnCerrarLista">Cerrar</button>
     </div>
     <table class="lista">
-      <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="r">Total</th><th></th></tr></thead>
+      <thead><tr><th>N°</th><th>Fecha</th><th>Viñedo</th><th>Trabajo</th><th class="r">Total</th><th></th></tr></thead>
       <tbody id="listaBody"></tbody>
     </table>
   </dialog>
 
   <div id="medidor" aria-hidden="true"></div>
   <datalist id="catalogo"></datalist>
+  <datalist id="lstVinedos"></datalist>
+  <datalist id="lstSecciones"></datalist>
   <div id="toast" class="no-print"></div>
 
   <script src="js/config.js"></script>
