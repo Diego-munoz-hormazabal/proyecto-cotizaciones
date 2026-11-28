@@ -179,10 +179,47 @@
   // ---------- editor: campos simples ----------
   function pintarCampos() {
     document.querySelectorAll("[data-f]").forEach((el) => (el.value = get(q, el.dataset.f) ?? ""));
+    validarTelefono($('[data-f="cliente.telefono"]'));
   }
+  // ---------- teléfono chileno: 9 dígitos (+56 opcional) ----------
+  const telLocal = (v) => {
+    const d = String(v ?? "").replace(/\D/g, "");
+    return d.startsWith("56") && d.length > 9 ? d.slice(2) : d;
+  };
+  // Mientras se escribe: solo dígitos, espacios y "+", máximo 9 dígitos (11 si empieza con 56)
+  function limitarTelefono(v) {
+    v = v.replace(/[^\d+ ]/g, "");
+    const max = v.replace(/\D/g, "").startsWith("56") ? 11 : 9;
+    let n = 0;
+    return v.replace(/\d/g, (d) => (++n <= max ? d : ""));
+  }
+  // Al salir del campo: formato +56 9 1234 5678
+  function formatearTelefono(v) {
+    const l = telLocal(v);
+    return l.length === 9 ? `+56 ${l[0]} ${l.slice(1, 5)} ${l.slice(5)}` : v.trim();
+  }
+  function validarTelefono(el) {
+    const ok = !el.value.trim() || telLocal(el.value).length === 9;
+    el.classList.toggle("invalido", !ok);
+    $("#avisoTelefono").hidden = ok;
+  }
+  document.addEventListener("focusout", (e) => {
+    const el = e.target;
+    if (el.dataset.f !== "cliente.telefono") return;
+    el.value = formatearTelefono(el.value);
+    set(q, el.dataset.f, el.value);
+    validarTelefono(el);
+    refrescar();
+  });
+
   document.addEventListener("input", (e) => {
     const el = e.target;
     if (!el.dataset.f) return;
+    if (el.dataset.f === "cliente.telefono") {
+      el.value = limitarTelefono(el.value);
+      if (!el.classList.contains("invalido")) $("#avisoTelefono").hidden = true;
+      else validarTelefono(el);
+    }
     set(q, el.dataset.f, el.value);
     if (el.dataset.f === "cliente.vinedo") autocompletarCliente(el.value);
     refrescar();
