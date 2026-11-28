@@ -77,6 +77,13 @@
     } catch {}
   };
 
+  // Texto predefinido de condiciones: el guardado desde la app o, si no hay, el de config.js
+  const LS_COND = "cotizador.condicionesPredef.";
+  const condPredef = (tipo) => {
+    try { const v = localStorage.getItem(LS_COND + tipo); if (v !== null) return v; } catch {}
+    return C.condicionesPorDefecto[tipo] ?? "";
+  };
+
   const TIPOS = { reparacion: "Reparación / mantención", servicios: "Servicios / tarifas" };
   const nuevoItem = (tipo = q?.tipo) => ({ cant: tipo === "servicios" ? "" : "1", descripcion: "", unidad: "", precio: "", desc: "" });
   const nuevaCotizacion = (tipo = "reparacion") => normalizar({
@@ -84,7 +91,7 @@
     tipo,
     numero: siguienteNumero(),
     fecha: hoy(),
-    condiciones: C.condicionesPorDefecto[tipo],
+    condiciones: condPredef(tipo),
     secciones: C.seccionesPorDefecto[tipo].map((n) => ({ nombre: n, items: [nuevoItem(tipo)] })),
   });
 
@@ -137,7 +144,7 @@
       })),
       montoGlobal: c.montoGlobal ?? "",
       montoGlobalEtiqueta: c.montoGlobalEtiqueta ?? C.etiquetaMontoGlobal,
-      condiciones: c.condiciones ?? C.condicionesPorDefecto[tipo],
+      condiciones: c.condiciones ?? condPredef(tipo),
       formaPago: c.formaPago ?? C.formaPagoPorDefecto,
       validez: c.validez ?? C.validezPorDefecto,
       actualizado: c.actualizado,
@@ -511,6 +518,7 @@
     $("#medidor").innerHTML = "";
     $("#preview").innerHTML = html.replaceAll(TOT, String(pag));
 
+    pintarEstadoCond();
     $("#totalsBox").innerHTML = `
       <div><span>Neto</span><b>${clp(t.neto)}</b></div>
       <div><span>IVA ${C.ivaPorcentaje}%</span><b>${clp(t.iva)}</b></div>
@@ -548,7 +556,7 @@
     const anterior = q.tipo, nuevo = b.dataset.tipo;
     q.tipo = nuevo;
     // Ajusta lo que todavía está con los valores por defecto del tipo anterior
-    if (!q.condiciones.trim() || q.condiciones === C.condicionesPorDefecto[anterior]) q.condiciones = C.condicionesPorDefecto[nuevo];
+    if (!q.condiciones.trim() || q.condiciones === condPredef(anterior)) q.condiciones = condPredef(nuevo);
     q.secciones.forEach((s, i) => {
       if (s.nombre === C.seccionesPorDefecto[anterior][i]) s.nombre = C.seccionesPorDefecto[nuevo][i] ?? s.nombre;
       s.items.forEach((it) => {
@@ -560,6 +568,26 @@
     pintarTipo();
     pintarSecciones();
     refrescar();
+  };
+
+  // ---------- condiciones predefinidas ----------
+  function pintarEstadoCond() {
+    const igual = q.condiciones === condPredef(q.tipo);
+    $("#condEstado").textContent = igual ? "Usando el texto predefinido" : "Modificado solo para esta cotización";
+    $("#btnCondRestaurar").disabled = igual;
+    $("#btnCondPredef").disabled = igual;
+  }
+  $("#btnCondRestaurar").onclick = () => {
+    q.condiciones = condPredef(q.tipo);
+    pintarCampos();
+    refrescar();
+  };
+  $("#btnCondPredef").onclick = () => {
+    const nombre = TIPOS[q.tipo];
+    if (!confirm(`¿Usar este texto como predefinido para las próximas cotizaciones de "${nombre}"?`)) return;
+    try { localStorage.setItem(LS_COND + q.tipo, q.condiciones); } catch {}
+    toast(`Texto predefinido actualizado (${nombre})`);
+    pintarEstadoCond();
   };
 
   // ---------- acciones de barra ----------

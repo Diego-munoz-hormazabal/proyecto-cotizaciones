@@ -72,13 +72,33 @@
       </details>
 
       <details open>
-        <summary>Monto global y condiciones</summary>
+        <summary>Monto global (opcional)</summary>
+        <p class="hint" style="margin-top:0">
+          Úsalo cuando <b>no quieras poner precio a cada ítem</b> y prefieras cobrar el trabajo completo con un solo monto
+          (como en tus cotizaciones de mantención: lista de repuestos y trabajos + "Materiales y mano de obra $420.000").
+          Este monto se <b>suma</b> a los ítems que sí tengan precio, y sobre el total se calcula el IVA. Si lo dejas vacío, no aparece.
+        </p>
         <div class="grid">
-          <label>Concepto del monto global<input data-f="montoGlobalEtiqueta" /></label>
-          <label>Monto global neto ($)<input data-f="montoGlobal" type="number" min="0" step="any" placeholder="0" /></label>
-          <label>Forma de pago<input data-f="formaPago" placeholder="Ej: 30 días" /></label>
-          <label>Validez<input data-f="validez" placeholder="Ej: 30 días" /></label>
-          <label class="full">Condiciones / observaciones<textarea data-f="condiciones" rows="5"></textarea></label>
+          <label>Concepto<input data-f="montoGlobalEtiqueta" /></label>
+          <label>Monto neto ($)<input data-f="montoGlobal" type="number" min="0" step="any" placeholder="Sin monto global" /></label>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Condiciones y observaciones</summary>
+        <p class="hint" style="margin-top:0">
+          Cada tipo de cotización trae un texto predefinido. Puedes modificarlo solo para esta cotización,
+          o guardarlo como el nuevo texto predefinido para las próximas.
+        </p>
+        <div class="grid">
+          <label>Forma de pago<input data-f="formaPago" placeholder="Ej: 30 días (opcional)" /></label>
+          <label>Validez de la cotización<input data-f="validez" placeholder="Ej: 30 días (opcional)" /></label>
+          <label class="full">Condiciones / observaciones<textarea data-f="condiciones" rows="7"></textarea></label>
+        </div>
+        <div class="cond-acciones">
+          <button type="button" class="small" id="btnCondRestaurar" title="Volver al texto predefinido">↺ Restaurar texto predefinido</button>
+          <button type="button" class="small" id="btnCondPredef" title="Usar este texto en las próximas cotizaciones de este tipo">★ Guardar como predefinido</button>
+          <span class="muted" id="condEstado"></span>
         </div>
       </details>
 

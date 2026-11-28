@@ -9,6 +9,12 @@ const CONDICIONES_SERVICIOS =
   "La viña deberá emitir las órdenes de compra correspondientes al trabajo realizado durante la semana, " +
   "para así proceder con la emisión de las facturas de servicios de forma semanal.";
 
+const CONDICIONES_REPARACION =
+  "Los valores indicados son netos; el IVA se agrega al total. " +
+  "Los repuestos y materiales están sujetos a disponibilidad y a variación de precios de los proveedores. " +
+  "Cualquier trabajo adicional que se detecte durante la mantención será informado y cotizado al cliente antes de realizarse. " +
+  "El traslado de la maquinaria es de exclusiva responsabilidad del cliente.";
+
 window.CONFIG = {
   empresa: {
     nombre: "AgroCosecha SpA",
@@ -40,8 +46,9 @@ window.CONFIG = {
   etiquetaMontoGlobal: "Materiales y mano de obra",
 
   // Condiciones que trae una cotización nueva, según el tipo (se pueden editar en cada una)
+  // (Desde la app puedes cambiarlas con "Guardar como predefinido"; eso tiene prioridad sobre este archivo.)
   condicionesPorDefecto: {
-    reparacion: "",
+    reparacion: CONDICIONES_REPARACION,
     servicios: CONDICIONES_SERVICIOS,
   },
   formaPagoPorDefecto: "",
