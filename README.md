@@ -24,24 +24,29 @@ También se puede abrir desde VS Code con `npm start`.
 
 Las cotizaciones se guardan dentro de la app (carpeta `%APPDATA%\cotizador`). Usa **Respaldar (JSON)** de vez en cuando para tener una copia; con **Importar** las recuperas.
 
+## Tipos de cotización
+
+Arriba del editor eliges el tipo:
+
+- **Reparación / mantención** — repuestos y trabajos (cantidad como `NA`, `5mts`), precio por ítem opcional y/o un monto global de materiales y mano de obra.
+- **Servicios / tarifas** — cada servicio con **valor neto** y **unidad** (por hectárea, por metro lineal, por jornada, por día…). El PDF muestra también el valor con IVA. La **cantidad** es opcional: si la indicas (ej: 12 hectáreas) se calcula el total; si no, el servicio queda como tarifa.
+
 ## Uso
 
-1. Completa el N° de cotización, fecha, tipo de trabajo y campo.
-2. Completa el cliente. Si escribes un viñedo que ya usaste, se rellenan representante, correo, etc.
-3. Agrega ítems por sección (Repuestos, Trabajos, Fabricación…):
-   - **Cantidad** acepta texto: `NA`, `5mts`, `-`.
-   - **Precio** es opcional. Si lo dejas vacío no aparece en el PDF.
-   - **Enter** en una fila agrega otra debajo; ⧉ duplica la fila.
-   - Si escribes una descripción ya usada, se completa su último precio.
-4. **Monto global**: para cotizar "Materiales y mano de obra" como un solo monto (se suma a los ítems con precio).
-5. **Condiciones**: vienen con el texto del petróleo y traslado; se pueden editar en cada cotización.
-6. **Guardar**, **Guardar PDF**, **Mis cotizaciones**, **Duplicar** (copia con N° nuevo) y **Respaldar / Importar**.
+1. El **N° de cotización** se asigna solo (el siguiente al último usado; no se repite aunque borres una).
+2. Completa fecha, tipo de trabajo, campo y cliente. Si escribes un viñedo ya usado, se rellenan sus datos.
+3. Agrega ítems por sección. **Enter** en una fila agrega otra; ⧉ duplica la fila. Las descripciones ya usadas completan su último precio (y unidad).
+4. **Condiciones**: los servicios traen el texto del petróleo y traslado; se pueden editar.
+5. **Guardar** (o Ctrl+S), **Guardar PDF**, **Duplicar** (copia con N° nuevo), **Respaldar / Importar**.
 
-Si una cotización no tiene montos (por ejemplo, una lista de tarifas por hectárea), el PDF no muestra totales.
+## Historial
+
+El botón **Historial** muestra todas las cotizaciones guardadas con buscador y filtros por tipo, estado y año, más un resumen (total cotizado, aceptadas, pendientes).
+Cada cotización tiene un **estado** (Pendiente / Aceptada / Rechazada) que se cambia directamente en la tabla. Desde ahí se puede abrir, duplicar o borrar.
 
 ## Personalizar
 
-- `js/config.js` — datos de la empresa (RUT, giro, dirección, teléfono), N° inicial, IVA, secciones sugeridas y condiciones por defecto.
+- `js/config.js` — datos de la empresa (RUT, giro, dirección, teléfono), N° inicial, IVA, unidades, secciones sugeridas y condiciones por defecto de cada tipo.
 - Logo: `assets/logo.png`.
 - Ícono del acceso directo: `assets/icono.ico` (se regenera con `node scripts/generar-icono.js`).
 
@@ -49,7 +54,9 @@ Si una cotización no tiene montos (por ejemplo, una lista de tarifas por hectá
 
 | Concepto | Fórmula |
 |---|---|
-| Total ítem | Cantidad × Precio − Desc.% (cantidad "NA" cuenta como 1) |
+| Total ítem (reparación) | Cantidad × Precio − Desc.% (cantidad "NA" cuenta como 1) |
+| Total ítem (servicios) | Cantidad × Valor neto (sin cantidad = solo tarifa, no suma) |
+| Valor + IVA (servicios) | Valor neto × 1,19 |
 | Total neto | suma de ítems + monto global |
 | IVA | neto × 19 % (redondeado) |
 | Total | neto + IVA |

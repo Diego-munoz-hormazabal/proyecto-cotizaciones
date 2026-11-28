@@ -14,7 +14,7 @@
       <button id="btnNueva">Nueva</button>
       <button id="btnDuplicar">Duplicar</button>
       <button id="btnGuardar" class="primary">Guardar</button>
-      <button id="btnLista">Mis cotizaciones</button>
+      <button id="btnLista">Historial</button>
       <button id="btnExportar">Respaldar (JSON)</button>
       <label class="btn">Importar<input type="file" id="fileImport" accept=".json" hidden /></label>
       <button id="btnImprimir" class="accent">Imprimir / PDF</button>
@@ -25,10 +25,15 @@
   <main class="layout">
     <!-- ================= EDITOR ================= -->
     <section class="editor no-print" id="editor">
+      <div class="tipo-sel" id="tipoSel" role="group" aria-label="Tipo de cotización">
+        <button type="button" data-tipo="reparacion"><b>Reparación / mantención</b><span>Repuestos y trabajos realizados</span></button>
+        <button type="button" data-tipo="servicios"><b>Servicios / tarifas</b><span>Valor por hectárea, metro lineal, día…</span></button>
+      </div>
+
       <details open>
         <summary>Cotización</summary>
         <div class="grid">
-          <label>N° de cotización<input data-f="numero" /></label>
+          <label>N° de cotización <small class="muted">(automático)</small><input data-f="numero" /></label>
           <label>Fecha<input type="date" data-f="fecha" /></label>
           <label class="full">Tipo de trabajo<input data-f="tipoTrabajo" placeholder="Mantención Chapodadora doble L Provitis" /></label>
           <label class="full">Campo<input data-f="campo" placeholder="Buin" /></label>
@@ -61,7 +66,7 @@
 
       <details open>
         <summary>Ítems</summary>
-        <p class="hint">Cantidad acepta texto (ej: <code>NA</code>, <code>5mts</code>). El precio es opcional: si cobras un monto global, déjalo vacío y usa el campo de abajo.</p>
+        <p class="hint" id="hintItems"></p>
         <div id="secciones"></div>
         <button id="btnAddSeccion" class="small">+ Agregar sección</button>
       </details>
@@ -87,22 +92,40 @@
   </main>
 
   <!-- Modal lista -->
-  <dialog id="dlgLista" class="no-print">
+  <dialog id="dlgLista" class="no-print historial">
     <div class="dlg-head">
-      <h2>Mis cotizaciones</h2>
-      <input id="buscar" placeholder="Buscar por viñedo, número, trabajo, campo…" />
+      <h2>Historial de cotizaciones</h2>
       <button id="btnCerrarLista">Cerrar</button>
     </div>
-    <table class="lista">
-      <thead><tr><th>N°</th><th>Fecha</th><th>Viñedo</th><th>Trabajo</th><th class="r">Total</th><th></th></tr></thead>
-      <tbody id="listaBody"></tbody>
-    </table>
+    <div class="filtros">
+      <input id="buscar" placeholder="Buscar por N°, viñedo, representante, trabajo, campo…" />
+      <select id="fTipo">
+        <option value="">Todos los tipos</option>
+        <option value="reparacion">Reparación / mantención</option>
+        <option value="servicios">Servicios / tarifas</option>
+      </select>
+      <select id="fEstado">
+        <option value="">Todos los estados</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="aceptada">Aceptada</option>
+        <option value="rechazada">Rechazada</option>
+      </select>
+      <select id="fAnio"></select>
+    </div>
+    <div class="resumen-hist" id="resumenHist"></div>
+    <div class="tabla-scroll">
+      <table class="lista">
+        <thead><tr><th>N°</th><th>Fecha</th><th>Tipo</th><th>Viñedo</th><th>Trabajo · Campo</th><th class="r">Total c/IVA</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="listaBody"></tbody>
+      </table>
+    </div>
   </dialog>
 
   <div id="medidor" aria-hidden="true"></div>
   <datalist id="catalogo"></datalist>
   <datalist id="lstVinedos"></datalist>
   <datalist id="lstSecciones"></datalist>
+  <datalist id="lstUnidades"></datalist>
   <div id="toast" class="no-print"></div>
 
   <script src="js/config.js"></script>

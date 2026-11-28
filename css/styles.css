@@ -1,7 +1,7 @@
 /* ================= App ================= */
 :root {
-  --verde: #1f5a33;        /* verde AgroCosecha */
-  --verde-claro: #8dc63f;  /* verde uva */
+  --verde: #0b6638;        /* verde AgroCosecha (logo) */
+  --verde-claro: #95c11f;  /* verde uva (logo) */
   --verde-suave: #edf4ee;
   --borde: #d5dcd6;
   --fondo: #eef2ef;
@@ -26,7 +26,7 @@ button, .btn {
   background: #fff; color: var(--texto); display: inline-block;
 }
 button:hover, .btn:hover { filter: brightness(.95); }
-button.primary { background: #2e7d46; border-color: #2e7d46; color: #fff; }
+button.primary { background: #13814a; border-color: #13814a; color: #fff; }
 button.accent { background: var(--verde-claro); border-color: var(--verde-claro); color: #12301b; font-weight: 600; }
 button.small { padding: 3px 8px; font-size: 12px; }
 button.danger { color: #b42318; }
@@ -89,6 +89,37 @@ table.lista .r { text-align: right; white-space: nowrap; }
   .editor { border-right: none; }
 }
 
+/* Selector de tipo de cotización */
+.tipo-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.tipo-sel button {
+  text-align: left; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--borde); background: #fff;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.tipo-sel button b { font-size: 14px; color: var(--texto); }
+.tipo-sel button span { font-size: 12px; color: #6b766e; }
+.tipo-sel button.activo { border-color: var(--verde); background: var(--verde-suave); box-shadow: inset 0 0 0 1px var(--verde); }
+.tipo-sel button.activo b { color: var(--verde); }
+.muted { color: #7a857d; font-weight: 400; }
+
+/* Historial */
+dialog.historial { width: min(1200px, 96vw); max-height: 90vh; display: none; flex-direction: column; }
+dialog.historial[open] { display: flex; }
+.filtros { display: grid; grid-template-columns: 1fr 190px 160px 140px; gap: 8px; margin-bottom: 10px; }
+.resumen-hist { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.resumen-hist div { background: var(--verde-suave); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; }
+.resumen-hist span { font-size: 11px; color: #5b665e; }
+.resumen-hist b { font-size: 16px; color: var(--verde); }
+.tabla-scroll { overflow: auto; min-height: 120px; }
+table.lista thead th { position: sticky; top: 0; background: #fff; font-size: 12px; color: #5b665e; }
+table.lista tr.actual td { background: #f6faf0; }
+table.lista select.estado { width: auto; padding: 3px 6px; font-size: 12px; font-weight: 600; }
+select.estado.pendiente { color: #8a5a00; background: #fff7e0; border-color: #f0d68a; }
+select.estado.aceptada { color: #0b6638; background: #e6f4ea; border-color: #9fd0ad; }
+select.estado.rechazada { color: #a12a1f; background: #fdecea; border-color: #f0b4ad; }
+.chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.chip.reparacion { background: #e8eef9; color: #2a4a86; }
+.chip.servicios { background: #eef6dc; color: #4d6b0c; }
+
 /* ================= Documento (hoja carta) ================= */
 .page {
   width: 216mm; height: 279mm; margin: 0 auto 24px; background: #fff;
@@ -98,8 +129,8 @@ table.lista .r { text-align: right; white-space: nowrap; }
 }
 .doc-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10mm; }
 .logo { display: flex; align-items: flex-end; }
-.logo-img { height: 18mm; width: auto; }
-.compacta .logo-img { height: 12mm; }
+.logo-img { height: 15mm; width: auto; }
+.compacta .logo-img { height: 10mm; }
 .logo-txt { font-weight: 700; font-size: 22pt; color: var(--verde); }
 .doc-titulo { text-align: right; line-height: 1.25; }
 .doc-titulo .titulo { font-size: 15pt; font-weight: 700; color: var(--verde); }

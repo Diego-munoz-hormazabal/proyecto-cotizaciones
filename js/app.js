@@ -58,17 +58,34 @@
   const guardarTodas = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
   const guardarBorrador = () => { try { localStorage.setItem(LS_CURRENT, JSON.stringify(q)); } catch {} };
 
-  const siguienteNumero = () => {
+  // ---------- numeración automática ----------
+  // Se recuerda el último número usado, así no se repite aunque se borre una cotización.
+  const LS_NUM = "cotizador.ultimoNumero";
+  const ultimoNumero = () => {
     const nums = cargarTodas().map((c) => parseInt(c.numero, 10)).filter((n) => !isNaN(n));
-    return String(nums.length ? Math.max(...nums) + 1 : C.numeroInicial);
+    let guardado = NaN;
+    try { guardado = parseInt(localStorage.getItem(LS_NUM), 10); } catch {}
+    return Math.max(C.numeroInicial - 1, isNaN(guardado) ? 0 : guardado, ...nums);
+  };
+  const siguienteNumero = () => String(ultimoNumero() + 1);
+  const registrarNumero = (n) => {
+    const v = parseInt(n, 10);
+    if (isNaN(v)) return;
+    try {
+      const guardado = parseInt(localStorage.getItem(LS_NUM), 10);
+      if (isNaN(guardado) || v > guardado) localStorage.setItem(LS_NUM, String(v));
+    } catch {}
   };
 
-  const nuevoItem = () => ({ cant: "1", descripcion: "", precio: "", desc: "" });
-  const nuevaCotizacion = () => normalizar({
+  const TIPOS = { reparacion: "Reparación / mantención", servicios: "Servicios / tarifas" };
+  const nuevoItem = (tipo = q?.tipo) => ({ cant: tipo === "servicios" ? "" : "1", descripcion: "", unidad: "", precio: "", desc: "" });
+  const nuevaCotizacion = (tipo = "reparacion") => normalizar({
     id: uid(),
+    tipo,
     numero: siguienteNumero(),
     fecha: hoy(),
-    secciones: C.seccionesPorDefecto.map((n) => ({ nombre: n, items: [nuevoItem()] })),
+    condiciones: C.condicionesPorDefecto[tipo],
+    secciones: C.seccionesPorDefecto[tipo].map((n) => ({ nombre: n, items: [nuevoItem(tipo)] })),
   });
 
   // Completa campos faltantes (también adapta cotizaciones de versiones anteriores)
@@ -76,8 +93,11 @@
     c = c || {};
     const cl = c.cliente || {};
     const eq = c.equipo || {};
+    const tipo = c.tipo === "servicios" ? "servicios" : "reparacion";
     return {
       id: c.id || uid(),
+      tipo,
+      estado: c.estado || "pendiente",
       numero: c.numero ?? c.pedido ?? "",
       fecha: c.fecha || hoy(),
       tipoTrabajo: c.tipoTrabajo ?? c.concepto ?? "",
@@ -97,18 +117,19 @@
         serie: eq.serie ?? eq.patente ?? "",
         horas: eq.horas ?? "",
       },
-      secciones: (c.secciones && c.secciones.length ? c.secciones : [{ nombre: C.seccionesPorDefecto[0], items: [] }]).map((s) => ({
+      secciones: (c.secciones && c.secciones.length ? c.secciones : [{ nombre: C.seccionesPorDefecto[tipo][0], items: [] }]).map((s) => ({
         nombre: s.nombre ?? "",
         items: (s.items || []).map((it) => ({
           cant: String(it.cant ?? ""),
           descripcion: it.descripcion ?? "",
+          unidad: it.unidad ?? "",
           precio: it.precio === 0 || it.precio === "0" ? "" : String(it.precio ?? ""),
           desc: it.desc === 0 || it.desc === "0" ? "" : String(it.desc ?? ""),
         })),
       })),
       montoGlobal: c.montoGlobal ?? "",
       montoGlobalEtiqueta: c.montoGlobalEtiqueta ?? C.etiquetaMontoGlobal,
-      condiciones: c.condiciones ?? C.condicionesPorDefecto,
+      condiciones: c.condiciones ?? C.condicionesPorDefecto[tipo],
       formaPago: c.formaPago ?? C.formaPagoPorDefecto,
       validez: c.validez ?? C.validezPorDefecto,
       actualizado: c.actualizado,
@@ -120,14 +141,18 @@
   q = q ? normalizar(q) : nuevaCotizacion();
 
   // ---------- cálculos ----------
-  function calcItem(it) {
+  // En "servicios" la cantidad es opcional: sin cantidad numérica el ítem es solo una tarifa (no suma)
+  function calcItem(it, tipo = q.tipo) {
     const conPrecio = String(it.precio).trim() !== "" && num(it.precio) > 0;
-    const total = conPrecio ? Math.round(cantNum(it.cant) * num(it.precio) * (1 - num(it.desc) / 100)) : 0;
-    return { conPrecio, total };
+    const cantidad = parseFloat(String(it.cant ?? "").replace(",", "."));
+    const conCant = !isNaN(cantidad);
+    const suma = conPrecio && (tipo !== "servicios" || conCant);
+    const total = suma ? Math.round((tipo === "servicios" ? cantidad : cantNum(it.cant)) * num(it.precio) * (1 - num(it.desc) / 100)) : 0;
+    return { conPrecio, suma, total, conIva: Math.round(num(it.precio) * (1 + C.ivaPorcentaje / 100)) };
   }
-  const calcSeccion = (s) => s.items.reduce((a, it) => a + calcItem(it).total, 0);
+  const calcSeccion = (s, tipo) => s.items.reduce((a, it) => a + calcItem(it, tipo).total, 0);
   function calcTotales(c = q) {
-    const items = c.secciones.reduce((a, s) => a + calcSeccion(s), 0);
+    const items = c.secciones.reduce((a, s) => a + calcSeccion(s, c.tipo), 0);
     const global = num(c.montoGlobal);
     const neto = items + global;
     const iva = Math.round((neto * C.ivaPorcentaje) / 100);
@@ -159,19 +184,25 @@
           </span>
         </div>
         <table class="items">
-          <thead><tr>
+          <thead><tr>${q.tipo === "servicios" ? `
+            <th>Servicio</th><th style="width:19%">Unidad</th><th style="width:15%">Valor neto</th>
+            <th style="width:10%" title="Opcional: hectáreas, metros, días… para calcular un total">Cant.</th>` : `
             <th style="width:11%">Cant.</th><th>Descripción</th>
-            <th style="width:15%">Precio Un.</th><th style="width:9%">Desc.%</th>
+            <th style="width:15%">Precio Un.</th><th style="width:9%">Desc.%</th>`}
             <th style="width:13%" class="r">Total</th><th style="width:7%"></th>
           </tr></thead>
           <tbody>
             ${s.items.map((it, ii) => `
-              <tr data-si="${si}" data-ii="${ii}">
+              <tr data-si="${si}" data-ii="${ii}">${q.tipo === "servicios" ? `
+                <td><input data-k="descripcion" list="catalogo" value="${esc(it.descripcion)}" placeholder="Ej: Desbrote químico" /></td>
+                <td><input data-k="unidad" list="lstUnidades" value="${esc(it.unidad)}" placeholder="por hectárea" /></td>
+                <td><input data-k="precio" type="number" step="any" min="0" value="${esc(it.precio)}" placeholder="—" /></td>
+                <td><input data-k="cant" value="${esc(it.cant)}" placeholder="—" /></td>` : `
                 <td><input data-k="cant" value="${esc(it.cant)}" /></td>
                 <td><input data-k="descripcion" list="catalogo" value="${esc(it.descripcion)}" /></td>
                 <td><input data-k="precio" type="number" step="any" min="0" value="${esc(it.precio)}" placeholder="—" /></td>
-                <td><input data-k="desc" type="number" step="any" min="0" max="100" value="${esc(it.desc)}" placeholder="0" /></td>
-                <td class="r line-total">${calcItem(it).conPrecio ? clp(calcItem(it).total) : "—"}</td>
+                <td><input data-k="desc" type="number" step="any" min="0" max="100" value="${esc(it.desc)}" placeholder="0" /></td>`}
+                <td class="r line-total">${totalLinea(it)}</td>
                 <td class="nowrap">
                   <button class="small" data-act="dupitem" title="Duplicar fila">⧉</button>
                   <button class="small danger" data-act="delitem" title="Quitar fila">×</button>
@@ -195,10 +226,16 @@
     const it = q.secciones[tr.dataset.si].items[tr.dataset.ii];
     it[el.dataset.k] = el.value;
     if (el.dataset.k === "descripcion") autocompletarItem(it, tr);
-    const c = calcItem(it);
-    tr.querySelector(".line-total").textContent = c.conPrecio ? clp(c.total) : "—";
+    tr.querySelector(".line-total").textContent = totalLinea(it);
     refrescar();
   });
+  // Texto de la columna Total del editor
+  function totalLinea(it) {
+    const c = calcItem(it);
+    if (c.suma) return clp(c.total);
+    if (c.conPrecio && q.tipo === "servicios") return "tarifa";
+    return "—";
+  }
   // Enter en la última fila agrega otra
   seccionesEl.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -209,7 +246,7 @@
     q.secciones[si].items.splice(ii + 1, 0, nuevoItem());
     pintarSecciones();
     refrescar();
-    $(`tr[data-si="${si}"][data-ii="${ii + 1}"] [data-k="cant"]`)?.focus();
+    $(`tr[data-si="${si}"][data-ii="${ii + 1}"] input`)?.focus();
   });
   seccionesEl.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-act]");
@@ -252,6 +289,7 @@
         if (k && (!catalogo[k] || calcItem(it).conPrecio)) catalogo[k] = it;
       }));
     });
+    $("#lstUnidades").innerHTML = C.unidades.map((u) => `<option value="${esc(u)}"></option>`).join("");
     $("#catalogo").innerHTML = Object.entries(catalogo)
       .map(([k, it]) => `<option value="${esc(k)}">${calcItem(it).conPrecio ? clp(num(it.precio)) : ""}</option>`).join("");
     $("#lstVinedos").innerHTML = Object.values(clientes).map((c) => `<option value="${esc(c.vinedo)}"></option>`).join("");
@@ -262,6 +300,8 @@
     if (!ref || String(it.precio).trim()) return;
     it.precio = ref.precio;
     tr.querySelector('[data-k="precio"]').value = ref.precio;
+    const u = tr.querySelector('[data-k="unidad"]');
+    if (u && !it.unidad && ref.unidad) { it.unidad = ref.unidad; u.value = ref.unidad; }
   }
   function autocompletarCliente(nombre) {
     const ref = clientes[nombre.trim().toLowerCase()];
@@ -336,11 +376,18 @@
   function columnas() {
     const todos = q.secciones.flatMap((s) => s.items);
     return {
+      servicios: q.tipo === "servicios",
       precio: todos.some((it) => calcItem(it).conPrecio),
-      desc: todos.some((it) => num(it.desc) > 0 && calcItem(it).conPrecio),
+      desc: q.tipo !== "servicios" && todos.some((it) => num(it.desc) > 0 && calcItem(it).conPrecio),
+      cant: todos.some((it) => calcItem(it).suma),
     };
   }
   function cabeceraTabla(col) {
+    if (col.servicios) return `<thead><tr>
+      <th>Servicio</th>
+      ${col.precio ? `<th class="r" style="width:14%">Valor neto</th><th style="width:17%">Unidad</th><th class="r" style="width:14%">Valor + IVA</th>` : ""}
+      ${col.cant ? `<th class="c" style="width:9%">Cant.</th><th class="r" style="width:14%">Total neto</th>` : ""}
+    </tr></thead>`;
     return `<thead><tr>
       <th class="c" style="width:12%">Cantidad</th><th>Descripción</th>
       ${col.precio ? `<th class="r" style="width:15%">Precio Un.</th>` : ""}
@@ -349,7 +396,9 @@
     </tr></thead>`;
   }
   function filasTabla(col) {
-    const ncol = 2 + (col.precio ? 2 : 0) + (col.desc ? 1 : 0);
+    const ncol = col.servicios
+      ? 1 + (col.precio ? 3 : 0) + (col.cant ? 2 : 0)
+      : 2 + (col.precio ? 2 : 0) + (col.desc ? 1 : 0);
     const filas = [];
     const conSubtotal = q.secciones.filter((s) => calcSeccion(s) > 0).length > 1;
     q.secciones.forEach((s) => {
@@ -358,6 +407,15 @@
       if (s.nombre.trim()) filas.push({ tipo: "sec", html: `<tr class="sec"><td colspan="${ncol}">${esc(s.nombre)}</td></tr>` });
       items.forEach((it) => {
         const c = calcItem(it);
+        if (col.servicios) {
+          filas.push({ tipo: "item", html: `<tr>
+            <td>${esc(it.descripcion)}</td>
+            ${col.precio ? `<td class="r">${c.conPrecio ? clp(num(it.precio)) : ""}</td><td>${esc(it.unidad)}</td>
+              <td class="r">${c.conPrecio ? clp(c.conIva) : ""}</td>` : ""}
+            ${col.cant ? `<td class="c">${c.suma ? esc(it.cant) : ""}</td><td class="r">${c.suma ? clp(c.total) : ""}</td>` : ""}
+          </tr>` });
+          return;
+        }
         filas.push({ tipo: "item", html: `<tr>
           <td class="c">${esc(it.cant || "")}</td><td>${esc(it.descripcion)}</td>
           ${col.precio ? `<td class="r">${c.conPrecio ? clp(num(it.precio)) : ""}</td>` : ""}
@@ -366,15 +424,16 @@
         </tr>` });
       });
       const sub = calcSeccion(s);
-      if (col.precio && sub && conSubtotal)
+      if ((col.servicios ? col.cant : col.precio) && sub && conSubtotal)
         filas.push({ tipo: "sub", html: `<tr class="sub"><td colspan="${ncol - 1}">Subtotal ${esc(s.nombre)}</td><td class="r">${clp(sub)}</td></tr>` });
     });
     return filas;
   }
   function cierre(t) {
     const filas = [];
+    const servicios = q.tipo === "servicios";
     if (t.global && t.items) {
-      filas.push(["Repuestos y materiales", clp(t.items)], [q.montoGlobalEtiqueta || "Mano de obra", clp(t.global)], ["Total neto", clp(t.neto), "b"]);
+      filas.push([servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)], [q.montoGlobalEtiqueta || "Mano de obra", clp(t.global)], ["Total neto", clp(t.neto), "b"]);
     } else {
       filas.push([(t.global ? q.montoGlobalEtiqueta : "Total") + " neto", clp(t.neto), "b"]);
     }
@@ -382,8 +441,12 @@
     const totales = t.neto
       ? `<table class="tot">${filas.map(([l, v, cls]) => `<tr class="${cls || ""}"><td>${esc(l)}</td><td>${v}</td></tr>`).join("")}</table>`
       : "";
-    const extras = [q.formaPago && `<b>Forma de pago:</b> ${esc(q.formaPago)}`, q.validez && `<b>Validez de la cotización:</b> ${esc(q.validez)}`]
-      .filter(Boolean).join("<br/>");
+    const hayTarifas = servicios && q.secciones.some((s) => s.items.some((it) => calcItem(it).conPrecio && !calcItem(it).suma));
+    const extras = [
+      hayTarifas && `Los valores son netos por la unidad indicada; la columna "Valor + IVA" incluye el IVA (${C.ivaPorcentaje}%).`,
+      q.formaPago && `<b>Forma de pago:</b> ${esc(q.formaPago)}`,
+      q.validez && `<b>Validez de la cotización:</b> ${esc(q.validez)}`,
+    ].filter(Boolean).join("<br/>");
     return `
       <div class="cierre">
         ${totales}
@@ -455,34 +518,78 @@
   function cargar(cot) {
     q = normalizar(cot);
     pintarCampos();
+    pintarTipo();
     pintarSecciones();
     render();
     guardarBorrador();
   }
 
+  // ---------- tipo de cotización ----------
+  function pintarTipo() {
+    document.querySelectorAll("#tipoSel button").forEach((b) => b.classList.toggle("activo", b.dataset.tipo === q.tipo));
+    $("#hintItems").innerHTML = q.tipo === "servicios"
+      ? 'Indica el <b>valor neto</b> y la <b>unidad</b> (por hectárea, por metro lineal, por día…). La <b>cantidad</b> es opcional: si la pones (ej: 12 hectáreas) se calcula el total; si no, el servicio queda como tarifa.'
+      : 'Cantidad acepta texto (ej: <code>NA</code>, <code>5mts</code>). El precio es opcional: si cobras un monto global, déjalo vacío y usa el campo de abajo.';
+  }
+  $("#tipoSel").onclick = (e) => {
+    const b = e.target.closest("button[data-tipo]");
+    if (!b || b.dataset.tipo === q.tipo) return;
+    const anterior = q.tipo, nuevo = b.dataset.tipo;
+    q.tipo = nuevo;
+    // Ajusta lo que todavía está con los valores por defecto del tipo anterior
+    if (!q.condiciones.trim() || q.condiciones === C.condicionesPorDefecto[anterior]) q.condiciones = C.condicionesPorDefecto[nuevo];
+    q.secciones.forEach((s, i) => {
+      if (s.nombre === C.seccionesPorDefecto[anterior][i]) s.nombre = C.seccionesPorDefecto[nuevo][i] ?? s.nombre;
+      s.items.forEach((it) => {
+        const vacio = !it.descripcion.trim() && !String(it.precio).trim();
+        if (vacio) it.cant = nuevo === "servicios" ? "" : "1";
+      });
+    });
+    pintarCampos();
+    pintarTipo();
+    pintarSecciones();
+    refrescar();
+  };
+
   // ---------- acciones de barra ----------
   $("#btnNueva").onclick = () => {
     if (!confirm("¿Crear una cotización nueva? Los cambios no guardados de la actual se perderán.")) return;
-    cargar(nuevaCotizacion());
-    toast("Nueva cotización creada");
+    cargar(nuevaCotizacion(q.tipo));
+    toast(`Nueva cotización N° ${q.numero} (${TIPOS[q.tipo]})`);
   };
-  $("#btnDuplicar").onclick = () => {
-    const copia = JSON.parse(JSON.stringify(q));
-    Object.assign(copia, { id: uid(), numero: siguienteNumero(), fecha: hoy(), actualizado: undefined });
+  function duplicar(origen) {
+    const copia = JSON.parse(JSON.stringify(origen));
+    Object.assign(copia, { id: uid(), numero: siguienteNumero(), fecha: hoy(), estado: "pendiente", actualizado: undefined });
     cargar(copia);
     toast(`Copia creada como N° ${copia.numero} (aún no guardada)`);
-  };
-  $("#btnGuardar").onclick = () => {
+  }
+  $("#btnDuplicar").onclick = () => duplicar(q);
+  function guardar() {
     const todas = cargarTodas();
-    if (todas.some((c) => c.id !== q.id && String(c.numero) === String(q.numero)) &&
-        !confirm(`Ya existe otra cotización con el N° ${q.numero}. ¿Guardar igual?`)) return;
     const i = todas.findIndex((c) => c.id === q.id);
+    const repetido = todas.some((c) => c.id !== q.id && String(c.numero) === String(q.numero));
+    if (repetido && i < 0) {
+      // Cotización nueva cuyo número ya se usó: toma el siguiente disponible
+      const anterior = q.numero;
+      q.numero = siguienteNumero();
+      pintarCampos();
+      toast(`El N° ${anterior} ya existía; se guardó como N° ${q.numero}`);
+    } else if (repetido && !confirm(`Ya existe otra cotización con el N° ${q.numero}. ¿Guardar igual?`)) {
+      return;
+    } else {
+      toast(`Cotización N° ${q.numero} guardada`);
+    }
     q.actualizado = new Date().toISOString();
     if (i >= 0) todas[i] = q; else todas.push(q);
     guardarTodas(todas);
+    registrarNumero(q.numero);
     construirCatalogo();
-    toast(`Cotización N° ${q.numero} guardada`);
-  };
+    render();
+  }
+  $("#btnGuardar").onclick = guardar;
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardar(); }
+  });
   const nombreArchivo = () =>
     [`Cotización ${q.numero}`, q.tipoTrabajo, q.campo && `Campo ${q.campo}`].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "");
   $("#btnImprimir").onclick = () => {
@@ -526,27 +633,76 @@
     e.target.value = "";
   };
 
-  // ---------- lista ----------
+  // ---------- historial ----------
+  const ESTADOS = { pendiente: "Pendiente", aceptada: "Aceptada", rechazada: "Rechazada" };
   const dlg = $("#dlgLista");
   function pintarLista() {
     const filtro = $("#buscar").value.toLowerCase();
-    const todas = cargarTodas()
-      .filter((c) => [c.numero, c.cliente.vinedo, c.tipoTrabajo, c.campo].join(" ").toLowerCase().includes(filtro))
-      .sort((a, b) => (parseInt(b.numero, 10) || 0) - (parseInt(a.numero, 10) || 0));
-    $("#listaBody").innerHTML = todas.length
-      ? todas.map((c) => `<tr><td>${esc(c.numero)}</td><td>${esc(fechaCorta(c.fecha))}</td><td>${esc(c.cliente.vinedo)}</td>
-          <td>${esc(c.tipoTrabajo)}${c.campo ? ` · ${esc(c.campo)}` : ""}</td><td class="r">${clp(calcTotales(c).total)}</td>
-          <td class="r"><button class="small" data-open="${esc(c.id)}">Abrir</button> <button class="small danger" data-del="${esc(c.id)}">Borrar</button></td></tr>`).join("")
-      : `<tr><td colspan="6" class="vacio">No hay cotizaciones guardadas.</td></tr>`;
+    const fTipo = $("#fTipo").value, fEstado = $("#fEstado").value, fAnio = $("#fAnio").value;
+    const todas = cargarTodas();
+
+    // Opciones de año según lo guardado
+    const anios = [...new Set(todas.map((c) => c.fecha.slice(0, 4)))].sort().reverse();
+    $("#fAnio").innerHTML = `<option value="">Todos los años</option>` +
+      anios.map((a) => `<option ${a === fAnio ? "selected" : ""}>${a}</option>`).join("");
+
+    const lista = todas
+      .filter((c) => [c.numero, c.cliente.vinedo, c.cliente.representante, c.tipoTrabajo, c.campo].join(" ").toLowerCase().includes(filtro))
+      .filter((c) => !fTipo || c.tipo === fTipo)
+      .filter((c) => !fEstado || c.estado === fEstado)
+      .filter((c) => !fAnio || c.fecha.startsWith(fAnio))
+      .sort((a, b) => (parseInt(b.numero, 10) || 0) - (parseInt(a.numero, 10) || 0) || b.fecha.localeCompare(a.fecha));
+
+    const suma = (arr) => arr.reduce((a, c) => a + calcTotales(c).total, 0);
+    const aceptadas = lista.filter((c) => c.estado === "aceptada");
+    $("#resumenHist").innerHTML = `
+      <div><span>Cotizaciones</span><b>${lista.length}</b></div>
+      <div><span>Total cotizado</span><b>${clp(suma(lista))}</b></div>
+      <div><span>Aceptadas</span><b>${aceptadas.length} · ${clp(suma(aceptadas))}</b></div>
+      <div><span>Pendientes</span><b>${lista.filter((c) => c.estado === "pendiente").length}</b></div>`;
+
+    $("#listaBody").innerHTML = lista.length
+      ? lista.map((c) => {
+          const t = calcTotales(c);
+          return `<tr class="${c.id === q.id ? "actual" : ""}">
+            <td><b>${esc(c.numero)}</b></td>
+            <td class="nowrap">${esc(fechaCorta(c.fecha))}</td>
+            <td><span class="chip ${c.tipo}">${c.tipo === "servicios" ? "Servicios" : "Reparación"}</span></td>
+            <td>${esc(c.cliente.vinedo)}</td>
+            <td>${esc(c.tipoTrabajo)}${c.campo ? ` <span class="muted">· ${esc(c.campo)}</span>` : ""}</td>
+            <td class="r">${t.total ? clp(t.total) : `<span class="muted">tarifas</span>`}</td>
+            <td><select data-estado="${esc(c.id)}" class="estado ${c.estado}">
+              ${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === c.estado ? "selected" : ""}>${v}</option>`).join("")}
+            </select></td>
+            <td class="r nowrap">
+              <button class="small" data-open="${esc(c.id)}">Abrir</button>
+              <button class="small" data-dup="${esc(c.id)}" title="Crear una copia con número nuevo">Duplicar</button>
+              <button class="small danger" data-del="${esc(c.id)}" title="Borrar">×</button>
+            </td></tr>`;
+        }).join("")
+      : `<tr><td colspan="8" class="vacio">${todas.length ? "Ninguna cotización coincide con los filtros." : "Aún no hay cotizaciones guardadas."}</td></tr>`;
   }
-  $("#btnLista").onclick = () => { $("#buscar").value = ""; pintarLista(); dlg.showModal(); };
+  $("#btnLista").onclick = () => { $("#buscar").value = ""; pintarLista(); dlg.showModal(); $("#buscar").focus(); };
   $("#btnCerrarLista").onclick = () => dlg.close();
-  $("#buscar").oninput = pintarLista;
+  ["#buscar", "#fTipo", "#fEstado", "#fAnio"].forEach((s) => ($(s).oninput = pintarLista));
+  $("#listaBody").onchange = (e) => {
+    const id = e.target.dataset.estado;
+    if (!id) return;
+    const todas = cargarTodas();
+    const c = todas.find((x) => x.id === id);
+    c.estado = e.target.value;
+    guardarTodas(todas);
+    if (q.id === id) { q.estado = c.estado; guardarBorrador(); }
+    pintarLista();
+  };
   $("#listaBody").onclick = (e) => {
-    const open = e.target.dataset.open, del = e.target.dataset.del;
-    if (open) { cargar(cargarTodas().find((c) => c.id === open)); dlg.close(); }
+    const { open, dup, del } = e.target.dataset;
+    const buscar = (id) => cargarTodas().find((c) => c.id === id);
+    if (open) { cargar(buscar(open)); dlg.close(); }
+    if (dup) { duplicar(buscar(dup)); dlg.close(); }
     if (del && confirm("¿Borrar esta cotización? No se puede deshacer.")) {
       guardarTodas(cargarTodas().filter((c) => c.id !== del));
+      construirCatalogo();
       pintarLista();
     }
   };
