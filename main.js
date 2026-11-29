@@ -53,6 +53,39 @@ if (!app.requestSingleInstanceLock()) {
     });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
 
+    // Corrector ortográfico en español
+    const ses = win.webContents.session;
+    const idiomas = ses.availableSpellCheckerLanguages;
+    const espanol = ["es-419", "es-ES", "es", "es-MX"].find((l) => idiomas.includes(l));
+    if (espanol) ses.setSpellCheckerLanguages([espanol]);
+
+    // Clic derecho: sugerencias de corrección + cortar/copiar/pegar
+    win.webContents.on("context-menu", (e, p) => {
+      const plantilla = [];
+      if (p.misspelledWord) {
+        const sug = p.dictionarySuggestions.slice(0, 5);
+        if (sug.length) sug.forEach((s) => plantilla.push({ label: s, click: () => win.webContents.replaceMisspelling(s) }));
+        else plantilla.push({ label: "Sin sugerencias", enabled: false });
+        plantilla.push(
+          { label: `Agregar "${p.misspelledWord}" al diccionario`,
+            click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) },
+          { type: "separator" }
+        );
+      }
+      if (p.isEditable) {
+        plantilla.push(
+          { label: "Cortar", role: "cut", enabled: p.editFlags.canCut },
+          { label: "Copiar", role: "copy", enabled: p.editFlags.canCopy },
+          { label: "Pegar", role: "paste", enabled: p.editFlags.canPaste },
+          { type: "separator" },
+          { label: "Seleccionar todo", role: "selectAll" }
+        );
+      } else if (p.selectionText.trim()) {
+        plantilla.push({ label: "Copiar", role: "copy" });
+      }
+      if (plantilla.length) Menu.buildFromTemplate(plantilla).popup({ window: win });
+    });
+
     // F12 abre herramientas de desarrollo, F5 recarga
     win.webContents.on("before-input-event", (e, input) => {
       if (input.type !== "keyDown") return;

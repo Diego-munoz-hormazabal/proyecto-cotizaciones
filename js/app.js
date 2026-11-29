@@ -253,10 +253,10 @@
             ${s.items.map((it, ii) => `
               <tr data-si="${si}" data-ii="${ii}">${q.tipo === "servicios" ? `
                 <td><input data-k="descripcion" list="catalogo" value="${esc(it.descripcion)}" placeholder="Ej: Desbrote químico" /></td>
-                <td><input data-k="unidad" list="lstUnidades" value="${esc(it.unidad)}" placeholder="por hectárea" /></td>
+                <td><input data-k="unidad" spellcheck="false" list="lstUnidades" value="${esc(it.unidad)}" placeholder="por hectárea" /></td>
                 <td><input data-k="precio" type="number" step="any" min="0" value="${esc(it.precio)}" placeholder="—" /></td>
-                <td><input data-k="cant" value="${esc(it.cant)}" placeholder="—" /></td>` : `
-                <td><input data-k="cant" value="${esc(it.cant)}" /></td>
+                <td><input data-k="cant" spellcheck="false" value="${esc(it.cant)}" placeholder="—" /></td>` : `
+                <td><input data-k="cant" spellcheck="false" value="${esc(it.cant)}" /></td>
                 <td><input data-k="descripcion" list="catalogo" value="${esc(it.descripcion)}" /></td>
                 <td><input data-k="precio" type="number" step="any" min="0" value="${esc(it.precio)}" placeholder="—" /></td>
                 <td><input data-k="desc" type="number" step="any" min="0" max="100" value="${esc(it.desc)}" placeholder="0" /></td>`}

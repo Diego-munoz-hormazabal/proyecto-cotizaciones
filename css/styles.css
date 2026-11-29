@@ -52,6 +52,8 @@ input, select, textarea {
   padding: 6px 8px; border: 1px solid var(--borde); border-radius: 5px; width: 100%; background: #fff;
 }
 textarea { resize: vertical; line-height: 1.4; }
+/* Corrector ortográfico: subrayado punteado suave (clic derecho muestra sugerencias) */
+::spelling-error { text-decoration: underline dotted #d9534f99; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .grid input, .grid select { height: 33px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid #2e7d4655; border-color: #2e7d46; }
 .hint { font-size: 12px; color: #6b766e; margin: 8px 0 10px; }

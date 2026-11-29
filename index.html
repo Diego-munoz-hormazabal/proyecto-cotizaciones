@@ -33,23 +33,23 @@
       <details open>
         <summary>Cotización</summary>
         <div class="grid">
-          <label><span>N° de cotización <small class="muted">(automático)</small></span><input data-f="numero" /></label>
+          <label><span>N° de cotización <small class="muted">(automático)</small></span><input data-f="numero" spellcheck="false" /></label>
           <label>Fecha<input type="date" data-f="fecha" /></label>
           <label class="full">Tipo de trabajo<input data-f="tipoTrabajo" placeholder="Mantención Chapodadora doble L Provitis" /></label>
-          <label class="full">Campo<input data-f="campo" placeholder="Buin" /></label>
+          <label class="full">Campo<input data-f="campo" spellcheck="false" placeholder="Buin" /></label>
         </div>
       </details>
 
       <details open>
         <summary>Cliente</summary>
         <div class="grid">
-          <label class="full">Viñedo / Empresa<input data-f="cliente.vinedo" list="lstVinedos" /></label>
-          <label>Representante<input data-f="cliente.representante" /></label>
+          <label class="full">Viñedo / Empresa<input data-f="cliente.vinedo" spellcheck="false" list="lstVinedos" /></label>
+          <label>Representante<input data-f="cliente.representante" spellcheck="false" /></label>
           <label>Correo<input data-f="cliente.correo" type="email" /></label>
-          <label>RUT<input data-f="cliente.rut" /></label>
+          <label>RUT<input data-f="cliente.rut" spellcheck="false" /></label>
           <label>Teléfono<input data-f="cliente.telefono" type="tel" inputmode="tel" maxlength="16" placeholder="+56 9 1234 5678" />
             <small class="campo-aviso" id="avisoTelefono" hidden>Debe tener 9 dígitos (ej: 9 1234 5678).</small></label>
-          <label class="full">Dirección<input data-f="cliente.direccion" /></label>
+          <label class="full">Dirección<input data-f="cliente.direccion" spellcheck="false" /></label>
         </div>
         <p class="hint">Al elegir un viñedo ya usado se completan sus datos.</p>
       </details>
@@ -58,10 +58,10 @@
         <summary>Equipo (opcional)</summary>
         <div class="grid">
           <label class="full">Equipo<input data-f="equipo.nombre" placeholder="Chapodadora doble L" /></label>
-          <label>Marca<input data-f="equipo.marca" placeholder="Provitis" /></label>
-          <label>Modelo<input data-f="equipo.modelo" /></label>
-          <label>N° serie / Patente<input data-f="equipo.serie" /></label>
-          <label>Horas<input data-f="equipo.horas" /></label>
+          <label>Marca<input data-f="equipo.marca" spellcheck="false" placeholder="Provitis" /></label>
+          <label>Modelo<input data-f="equipo.modelo" spellcheck="false" /></label>
+          <label>N° serie / Patente<input data-f="equipo.serie" spellcheck="false" /></label>
+          <label>Horas<input data-f="equipo.horas" spellcheck="false" /></label>
         </div>
       </details>
 
@@ -120,7 +120,7 @@
       <button id="btnCerrarLista">Cerrar</button>
     </div>
     <div class="filtros">
-      <input id="buscar" placeholder="Buscar por N°, viñedo, representante, trabajo, campo…" />
+      <input id="buscar" spellcheck="false" placeholder="Buscar por N°, viñedo, representante, trabajo, campo…" />
       <select id="fTipo">
         <option value="">Todos los tipos</option>
         <option value="reparacion">Reparación / mantención</option>
