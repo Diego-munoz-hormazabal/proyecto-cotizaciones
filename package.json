@@ -9,9 +9,45 @@
     "postinstall": "node node_modules/electron/install.js",
     "acceso-directo": "powershell -ExecutionPolicy Bypass -File scripts/crear-acceso-directo.ps1",
     "icono": "electron scripts/generar-icono.js",
-    "web": "node server.js"
+    "web": "node server.js",
+    "instalador": "electron-builder --win nsis"
   },
   "devDependencies": {
-    "electron": "45.3.2"
+    "electron": "45.3.2",
+    "electron-builder": "26.0.12"
+  },
+  "author": "AgroCosecha SpA",
+  "build": {
+    "appId": "cl.agrocosecha.cotizaciones",
+    "productName": "AgroCosecha Cotizaciones",
+    "copyright": "AgroCosecha SpA",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "css/**",
+      "js/**",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icono.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "AgroCosecha Cotizaciones",
+      "installerIcon": "assets/icono.ico",
+      "uninstallerIcon": "assets/icono.ico",
+      "artifactName": "AgroCosecha-Cotizaciones-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

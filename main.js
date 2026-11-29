@@ -3,6 +3,10 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require("electron")
 const path = require("path");
 const fs = require("fs/promises");
 
+// Carpeta de datos fija (%APPDATA%\cotizador): la app instalada y la versión del proyecto
+// comparten las mismas cotizaciones guardadas.
+app.setPath("userData", path.join(app.getPath("appData"), "cotizador"));
+
 // Una sola instancia: si ya está abierta, la trae al frente
 if (!app.requestSingleInstanceLock()) {
   app.quit();

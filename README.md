@@ -20,6 +20,20 @@ Si ya está abierta, el ícono trae la ventana al frente.
 
 También se puede abrir desde VS Code con `npm start`.
 
+## Instalador para otro computador (.exe)
+
+```powershell
+npm run instalador
+```
+
+Genera `dist\AgroCosecha-Cotizaciones-Setup-<versión>.exe`. En el otro computador basta con hacer doble clic:
+se instala con su ícono en el escritorio y en el menú Inicio, sin necesidad de Node.js.
+
+- Incluye `js/config.local.js` (datos bancarios) si existe; por eso la carpeta `dist/` no se sube a GitHub.
+- Para actualizar: sube `version` en `package.json`, genera otro instalador e instálalo encima. Las cotizaciones no se pierden (viven en `%APPDATA%\cotizador`, aparte del programa).
+- Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma digital: **Más información → Ejecutar de todas formas**.
+- El historial se pasa de un computador a otro con **Respaldar (JSON)** → **Importar**.
+
 ## Dónde quedan los datos
 
 Las cotizaciones se guardan dentro de la app (carpeta `%APPDATA%\cotizador`). Usa **Respaldar (JSON)** de vez en cuando para tener una copia; con **Importar** las recuperas.

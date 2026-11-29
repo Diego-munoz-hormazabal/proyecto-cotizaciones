@@ -6,3 +6,6 @@ desktop.ini
 
 # Datos privados (cuenta bancaria, etc.)
 js/config.local.js
+
+# Instaladores generados (pueden contener datos privados)
+dist/
