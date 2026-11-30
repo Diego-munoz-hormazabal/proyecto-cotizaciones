@@ -153,7 +153,7 @@ select.estado.rechazada { color: #a12a1f; background: #fdecea; border-color: #f0
 .doc-titulo .fecha { color: #444; }
 .empresa {
   margin-top: 4mm; padding: 2mm 0; border-top: 2px solid var(--verde); border-bottom: 1px solid #c9d3cb;
-  font-size: 9pt; color: #333; line-height: 1.4;
+  font-size: 11pt; color: #333; line-height: 1.4;
 }
 .compacta { padding-bottom: 3mm; border-bottom: 2px solid var(--verde); margin-bottom: 4mm; }
 
@@ -224,3 +224,16 @@ table.tot tr.total td {
   .page:last-child { page-break-after: auto; break-after: auto; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.btn-cliente { margin-top: 10px; }
+
+/* Desplegable de clientes guardados */
+.sel-cliente { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5b665e; }
+#selCliente { margin: 0; padding: 0; border-radius: 5px; color: var(--texto); font-size: 13px; }
+#selCliente summary { padding: 6px 8px; font-weight: 400; color: var(--texto); }
+#selCliente ul { list-style: none; margin: 0; padding: 4px; border-top: 1px solid var(--borde); max-height: 220px; overflow-y: auto; }
+#selCliente li { display: flex; gap: 4px; align-items: center; }
+#selCliente li button { border: none; }
+#selCliente .elegir { flex: 1; text-align: left; }
+#selCliente .borrar { color: #b42318; font-size: 16px; }
+#selCliente li.vacio { padding: 6px 8px; }

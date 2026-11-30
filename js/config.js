@@ -49,6 +49,6 @@ window.CONFIG = {
     reparacion: CONDICIONES_AGROCOSECHA,
     servicios: CONDICIONES_AGROCOSECHA,
   },
-  formaPagoPorDefecto: "",
-  validezPorDefecto: "",
+  formaPagoPorDefecto: "15 días",
+  validezPorDefecto: "7 días",
 };

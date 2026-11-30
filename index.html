@@ -43,6 +43,10 @@
       <details open>
         <summary>Cliente</summary>
         <div class="grid">
+          <div class="full sel-cliente">
+            <span>Clientes guardados</span>
+            <details id="selCliente"><summary></summary><ul></ul></details>
+          </div>
           <label class="full">Viñedo / Empresa<input data-f="cliente.vinedo" spellcheck="false" list="lstVinedos" /></label>
           <label>Representante<input data-f="cliente.representante" spellcheck="false" /></label>
           <label>Correo<input data-f="cliente.correo" type="email" /></label>
@@ -51,7 +55,9 @@
             <small class="campo-aviso" id="avisoTelefono" hidden>Debe tener 9 dígitos (ej: 9 1234 5678).</small></label>
           <label class="full">Dirección<input data-f="cliente.direccion" spellcheck="false" /></label>
         </div>
-        <p class="hint">Al elegir un viñedo ya usado se completan sus datos.</p>
+        <button type="button" class="primary btn-cliente" id="btnGuardarCliente">Guardar cliente</button>
+        <button type="button" class="btn-cliente" id="btnLimpiarCliente">Limpiar campos</button>
+        <p class="hint">Guarda al cliente una vez y luego elígelo en "Clientes guardados".</p>
       </details>
 
       <details>
@@ -61,7 +67,6 @@
           <label>Marca<input data-f="equipo.marca" spellcheck="false" placeholder="Provitis" /></label>
           <label>Modelo<input data-f="equipo.modelo" spellcheck="false" /></label>
           <label>N° serie / Patente<input data-f="equipo.serie" spellcheck="false" /></label>
-          <label>Horas<input data-f="equipo.horas" spellcheck="false" /></label>
         </div>
       </details>
 

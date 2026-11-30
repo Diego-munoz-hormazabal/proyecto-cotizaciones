@@ -410,6 +410,68 @@
     $(`tr[data-mi="${q.manoObra.length - 1}"] input`)?.focus();
   };
 
+  // ---------- clientes guardados ----------
+  const LS_CLIENTES = "cotizador.clientes.v1";
+  const claveCliente = (v) => String(v ?? "").trim().toLowerCase();
+  const cargarClientes = () => {
+    try { return JSON.parse(localStorage.getItem(LS_CLIENTES)) || []; } catch { return []; }
+  };
+  // Desplegable propio (un <select> no permite poner un botón × en cada opción)
+  function pintarClientes() {
+    const lista = cargarClientes().sort((a, b) => a.vinedo.localeCompare(b.vinedo, "es"));
+    const actual = lista.find((c) => claveCliente(c.vinedo) === claveCliente(q.cliente.vinedo));
+    $("#selCliente summary").textContent = actual ? actual.vinedo : "Seleccionar…";
+    $("#selCliente ul").innerHTML = lista.length
+      ? lista.map((c) => `<li>
+          <button type="button" class="elegir" data-elegir="${esc(claveCliente(c.vinedo))}">${esc(c.vinedo)}</button>
+          <button type="button" class="borrar" data-borrar="${esc(claveCliente(c.vinedo))}" title="Eliminar cliente guardado" aria-label="Eliminar ${esc(c.vinedo)}">×</button>
+        </li>`).join("")
+      : `<li class="vacio">Aún no hay clientes guardados</li>`;
+  }
+  $("#selCliente ul").onclick = (e) => {
+    const { elegir, borrar } = e.target.dataset;
+    const lista = cargarClientes();
+    const c = lista.find((x) => claveCliente(x.vinedo) === (elegir || borrar));
+    if (!c) return;
+    if (elegir) {
+      q.cliente = { ...c };
+      pintarCampos();
+      refrescar();
+      $("#selCliente").open = false;
+    } else {
+      if (!confirm(`¿Eliminar a "${c.vinedo}" de los clientes guardados?`)) return;
+      localStorage.setItem(LS_CLIENTES, JSON.stringify(lista.filter((x) => x !== c)));
+      construirCatalogo();
+      toast("Cliente eliminado");
+    }
+    pintarClientes();
+  };
+  document.addEventListener("click", (e) => {
+    // composedPath: la fila pulsada puede haberse redibujado antes de llegar aquí
+    if (!e.composedPath().includes($("#selCliente"))) $("#selCliente").open = false;
+  });
+  $("#btnGuardarCliente").onclick = () => {
+    const vinedo = q.cliente.vinedo.trim();
+    if (!vinedo) { toast("Escribe el Viñedo / Empresa para guardar el cliente"); return; }
+    const lista = cargarClientes();
+    const i = lista.findIndex((c) => claveCliente(c.vinedo) === claveCliente(vinedo));
+    if (i >= 0 && !confirm(`"${lista[i].vinedo}" ya está guardado. ¿Actualizar sus datos?`)) return;
+    const cliente = { ...q.cliente, vinedo };
+    if (i >= 0) lista[i] = cliente; else lista.push(cliente);
+    localStorage.setItem(LS_CLIENTES, JSON.stringify(lista));
+    construirCatalogo();
+    pintarClientes();
+    toast(i >= 0 ? "Cliente actualizado" : "Cliente guardado");
+  };
+
+  // Vacía los campos del cliente en esta cotización (no borra clientes guardados)
+  $("#btnLimpiarCliente").onclick = () => {
+    for (const k in q.cliente) q.cliente[k] = "";
+    pintarCampos();
+    pintarClientes();
+    refrescar();
+  };
+
   // ---------- autocompletar desde cotizaciones guardadas ----------
   let catalogo = {}, clientes = {}, catalogoMO = {};
   function construirCatalogo() {
@@ -426,6 +488,7 @@
         if (k && (!catalogo[k] || calcItem(it).conPrecio)) catalogo[k] = it;
       }));
     });
+    cargarClientes().forEach((c) => { clientes[claveCliente(c.vinedo)] = c; });
     $("#lstUnidades").innerHTML = C.unidades.map((u) => `<option value="${esc(u)}"></option>`).join("");
     $("#catalogo").innerHTML = Object.entries(catalogo)
       .map(([k, it]) => `<option value="${esc(k)}">${calcItem(it).conPrecio ? clp(num(it.precio)) : ""}</option>`).join("");
@@ -489,7 +552,7 @@
     const fila = (l, v) => (v ? `<tr><th>${l}</th><td>${esc(v)}</td></tr>` : "");
     const c = q.cliente, e = q.equipo;
     const equipo = [e.nombre, e.marca, e.modelo].filter(Boolean).join(" ");
-    const der = fila("Campo", q.campo) + fila("Equipo", equipo) + fila("N° serie", e.serie) + fila("Horas", e.horas);
+    const der = fila("Campo", q.campo) + fila("Equipo", equipo) + fila("N° serie", e.serie);
     return `
       <div class="cliente">
         <div class="caja">
@@ -701,6 +764,7 @@
   function cargar(cot) {
     q = normalizar(cot);
     pintarCampos();
+    pintarClientes();
     pintarTipo();
     pintarSecciones();
     pintarMO();
