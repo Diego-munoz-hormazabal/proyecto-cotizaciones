@@ -237,19 +237,3 @@ table.tot tr.total td {
 #selCliente .elegir { flex: 1; text-align: left; }
 #selCliente .borrar { color: #b42318; font-size: 16px; }
 #selCliente li.vacio { padding: 6px 8px; }
-
-/* Datos bancarios editables */
-.banco-edit { margin: 2px 0 4px; background: #fafcfa; }
-.banco-edit summary { font-size: 13px; }
-
-/* Celular */
-@media (max-width: 600px) {
-  .toolbar { padding: 8px 10px; }
-  .actions { width: 100%; }
-  .actions button, .actions .btn { flex: 1 1 auto; text-align: center; }
-  .editor { padding: 10px 8px 30px; }
-  .preview-wrap { padding: 12px 0; }
-  .grid, .tipo-sel { grid-template-columns: 1fr; }
-  details { padding: 0 8px 10px; }
-  .filtros, .resumen-hist { grid-template-columns: 1fr 1fr; }
-}
