@@ -142,6 +142,12 @@
           desc: it.desc === 0 || it.desc === "0" ? "" : String(it.desc ?? ""),
         })),
       })),
+      manoObra: (c.manoObra || []).map((m) => ({
+        descripcion: m.descripcion ?? "",
+        cant: String(m.cant ?? ""),
+        unidad: m.unidad ?? "",
+        precio: m.precio === 0 || m.precio === "0" ? "" : String(m.precio ?? ""),
+      })),
       montoGlobal: c.montoGlobal ?? "",
       montoGlobalEtiqueta: c.montoGlobalEtiqueta ?? C.etiquetaMontoGlobal,
       // El texto provisorio de una versión anterior se reemplaza por el predefinido
@@ -169,12 +175,16 @@
     return { conPrecio, suma, total, conIva: Math.round(num(it.precio) * (1 + C.ivaPorcentaje / 100)) };
   }
   const calcSeccion = (s, tipo) => s.items.reduce((a, it) => a + calcItem(it, tipo).total, 0);
+  // Mano de obra: cantidad (horas, días…) × valor; sin cantidad cuenta como 1
+  const calcMO = (m) => (num(m.precio) > 0 ? Math.round(cantNum(m.cant) * num(m.precio)) : 0);
+  const totalMO = (c = q) => (c.manoObra || []).reduce((a, m) => a + calcMO(m), 0);
   function calcTotales(c = q) {
     const items = c.secciones.reduce((a, s) => a + calcSeccion(s, c.tipo), 0);
+    const mo = totalMO(c);
     const global = num(c.montoGlobal);
-    const neto = items + global;
+    const neto = items + mo + global;
     const iva = Math.round((neto * C.ivaPorcentaje) / 100);
-    return { items, global, neto, iva, total: neto + iva };
+    return { items, mo, global, neto, iva, total: neto + iva };
   }
 
   // ---------- editor: campos simples ----------
@@ -335,13 +345,82 @@
     inputs[inputs.length - 1].focus();
   };
 
+  // ---------- editor: mano de obra ----------
+  const nuevaMO = () => ({ descripcion: "", cant: "", unidad: "por hora", precio: "" });
+  function pintarMO() {
+    $("#manoObra").innerHTML = q.manoObra.length ? `
+      <thead><tr>
+        <th>Trabajo</th><th style="width:10%" title="Horas, días o jornadas">Cant.</th>
+        <th style="width:19%">Unidad</th><th style="width:15%">Valor neto</th>
+        <th style="width:13%" class="r">Total</th><th style="width:7%"></th>
+      </tr></thead>
+      <tbody>${q.manoObra.map((m, i) => `
+        <tr data-mi="${i}">
+          <td><input data-k="descripcion" list="catalogoMO" value="${esc(m.descripcion)}" placeholder="Ej: Mecánico" /></td>
+          <td><input data-k="cant" spellcheck="false" value="${esc(m.cant)}" placeholder="1" /></td>
+          <td><input data-k="unidad" spellcheck="false" list="lstUnidades" value="${esc(m.unidad)}" placeholder="por hora" /></td>
+          <td><input data-k="precio" type="number" step="any" min="0" value="${esc(m.precio)}" placeholder="—" /></td>
+          <td class="r line-total">${calcMO(m) ? clp(calcMO(m)) : "—"}</td>
+          <td class="nowrap">
+            <button class="small" data-act="dupmo" title="Duplicar fila">⧉</button>
+            <button class="small danger" data-act="delmo" title="Quitar fila">×</button>
+          </td>
+        </tr>`).join("")}
+      </tbody>` : "";
+  }
+  const moEl = $("#manoObra");
+  moEl.addEventListener("input", (e) => {
+    const el = e.target, tr = el.closest("tr[data-mi]");
+    if (!tr || !el.dataset.k) return;
+    const m = q.manoObra[tr.dataset.mi];
+    m[el.dataset.k] = el.value;
+    if (el.dataset.k === "descripcion") {
+      const ref = catalogoMO[m.descripcion.trim()];
+      if (ref && !String(m.precio).trim()) {
+        m.precio = ref.precio; tr.querySelector('[data-k="precio"]').value = ref.precio;
+        if (ref.unidad) { m.unidad = ref.unidad; tr.querySelector('[data-k="unidad"]').value = ref.unidad; }
+      }
+    }
+    tr.querySelector(".line-total").textContent = calcMO(m) ? clp(calcMO(m)) : "—";
+    refrescar();
+  });
+  moEl.addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr[data-mi]");
+    if (e.key !== "Enter" || !tr) return;
+    e.preventDefault();
+    const i = +tr.dataset.mi;
+    q.manoObra.splice(i + 1, 0, nuevaMO());
+    pintarMO();
+    refrescar();
+    $(`tr[data-mi="${i + 1}"] input`)?.focus();
+  });
+  moEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const i = +b.closest("tr[data-mi]").dataset.mi;
+    if (b.dataset.act === "dupmo") q.manoObra.splice(i + 1, 0, { ...q.manoObra[i] });
+    if (b.dataset.act === "delmo") q.manoObra.splice(i, 1);
+    pintarMO();
+    refrescar();
+  });
+  $("#btnAddMO").onclick = () => {
+    q.manoObra.push(nuevaMO());
+    pintarMO();
+    refrescar();
+    $(`tr[data-mi="${q.manoObra.length - 1}"] input`)?.focus();
+  };
+
   // ---------- autocompletar desde cotizaciones guardadas ----------
-  let catalogo = {}, clientes = {};
+  let catalogo = {}, clientes = {}, catalogoMO = {};
   function construirCatalogo() {
-    catalogo = {}; clientes = {};
+    catalogo = {}; clientes = {}; catalogoMO = {};
     const todas = cargarTodas().sort((a, b) => (a.actualizado || "").localeCompare(b.actualizado || ""));
     todas.forEach((c) => {
       if (c.cliente.vinedo) clientes[c.cliente.vinedo.trim().toLowerCase()] = c.cliente;
+      c.manoObra.forEach((m) => {
+        const k = m.descripcion.trim();
+        if (k && num(m.precio) > 0) catalogoMO[k] = m;
+      });
       c.secciones.forEach((s) => s.items.forEach((it) => {
         const k = it.descripcion.trim();
         if (k && (!catalogo[k] || calcItem(it).conPrecio)) catalogo[k] = it;
@@ -351,7 +430,9 @@
     $("#catalogo").innerHTML = Object.entries(catalogo)
       .map(([k, it]) => `<option value="${esc(k)}">${calcItem(it).conPrecio ? clp(num(it.precio)) : ""}</option>`).join("");
     $("#lstVinedos").innerHTML = Object.values(clientes).map((c) => `<option value="${esc(c.vinedo)}"></option>`).join("");
-    $("#lstSecciones").innerHTML = C.seccionesSugeridas.map((s) => `<option value="${esc(s)}"></option>`).join("");
+    $("#catalogoMO").innerHTML = Object.entries(catalogoMO)
+      .map(([k, m]) => `<option value="${esc(k)}">${clp(num(m.precio))} ${esc(m.unidad)}</option>`).join("");
+    $("#lstSecciones").innerHTML =C.seccionesSugeridas.map((s) => `<option value="${esc(s)}"></option>`).join("");
   }
   function autocompletarItem(it, tr) {
     const ref = catalogo[it.descripcion.trim()];
@@ -485,15 +566,37 @@
       if ((col.servicios ? col.cant : col.precio) && sub && conSubtotal)
         filas.push({ tipo: "sub", html: `<tr class="sub"><td colspan="${ncol - 1}">Subtotal ${esc(s.nombre)}</td><td class="r">${clp(sub)}</td></tr>` });
     });
+    filas.forEach((f) => (f.tabla = "det"));
+    return filas;
+  }
+  // Tabla aparte de mano de obra
+  const cabeceraMO = `<thead><tr>
+      <th>Mano de obra</th><th class="c" style="width:10%">Cant.</th><th style="width:17%">Unidad</th>
+      <th class="r" style="width:15%">Valor Un.</th><th class="r" style="width:16%">Total</th>
+    </tr></thead>`;
+  function filasMO() {
+    const lista = q.manoObra.filter((m) => m.descripcion.trim() || String(m.precio).trim());
+    const filas = lista.map((m) => ({ tabla: "mo", tipo: "item", html: `<tr>
+      <td>${esc(m.descripcion)}</td><td class="c">${esc(m.cant)}</td><td>${esc(m.unidad)}</td>
+      <td class="r">${num(m.precio) > 0 ? clp(num(m.precio)) : ""}</td><td class="r">${calcMO(m) ? clp(calcMO(m)) : ""}</td>
+    </tr>` }));
+    const sub = totalMO();
+    if (filas.length > 1 && sub)
+      filas.push({ tabla: "mo", tipo: "sub", html: `<tr class="sub"><td colspan="4">Subtotal mano de obra</td><td class="r">${clp(sub)}</td></tr>` });
     return filas;
   }
   function cierre(t) {
     const filas = [];
     const servicios = q.tipo === "servicios";
-    if (t.global && t.items) {
-      filas.push([servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)], [q.montoGlobalEtiqueta || "Mano de obra", clp(t.global)], ["Total neto", clp(t.neto), "b"]);
+    const partes = [
+      t.items && [servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)],
+      t.mo && ["Mano de obra", clp(t.mo)],
+      t.global && [q.montoGlobalEtiqueta || "Monto global", clp(t.global)],
+    ].filter(Boolean);
+    if (partes.length > 1) {
+      filas.push(...partes, ["Total neto", clp(t.neto), "b"]);
     } else {
-      filas.push([(t.global ? q.montoGlobalEtiqueta : "Total") + " neto", clp(t.neto), "b"]);
+      filas.push([(t.global ? q.montoGlobalEtiqueta : t.mo ? "Mano de obra" : "Total") + " neto", clp(t.neto), "b"]);
     }
     filas.push([`IVA (${C.ivaPorcentaje}%)`, clp(t.iva)], ["Total neto + IVA", clp(t.total), "total"]);
     const totales = t.neto
@@ -507,10 +610,8 @@
     ].filter(Boolean).join("<br/>");
     return `
       <div class="cierre">
-        <div class="cierre-fila">
-          ${q.mostrarBanco ? bloqueBanco() : ""}
-          ${totales}
-        </div>
+        ${totales}
+        ${q.mostrarBanco ? bloqueBanco() : ""}
         ${extras ? `<p class="extras">${extras}</p>` : ""}
         ${q.condiciones.trim() ? `<div class="condiciones"><div class="caja-tit">Condiciones</div><div class="cond-txt">${esc(q.condiciones).replace(/\n/g, "<br/>")}</div></div>` : ""}
       </div>`;
@@ -529,7 +630,14 @@
       </div>`;
   }
   function pagina(primera, filas, col, pag, conCierre, t) {
-    const tabla = filas.length ? `<table class="detalle">${cabeceraTabla(col)}<tbody>${filas.map((f) => f.html).join("")}</tbody></table>` : "";
+    // Agrupa filas seguidas de la misma tabla (detalle / mano de obra), cada una con su encabezado
+    const grupos = [];
+    filas.forEach((f) => {
+      const g = grupos[grupos.length - 1];
+      if (g && g.tabla === f.tabla) g.filas.push(f); else grupos.push({ tabla: f.tabla, filas: [f] });
+    });
+    const tabla = grupos.map((g) =>
+      `<table class="detalle">${g.tabla === "mo" ? cabeceraMO : cabeceraTabla(col)}<tbody>${g.filas.map((f) => f.html).join("")}</tbody></table>`).join("");
     return `
       <div class="page">
         ${primera ? cabeceraCompleta() + bloqueCliente() : cabeceraContinuacion()}
@@ -549,7 +657,7 @@
   function render() {
     const t = calcTotales();
     const col = columnas();
-    const filas = filasTabla(col);
+    const filas = [...filasTabla(col), ...filasMO()];
 
     // Reparte filas en hojas según lo que realmente cabe
     let html = "", pag = 1, i = 0;
@@ -595,6 +703,7 @@
     pintarCampos();
     pintarTipo();
     pintarSecciones();
+    pintarMO();
     render();
     guardarBorrador();
   }
