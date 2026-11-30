@@ -822,6 +822,20 @@
     pintarEstadoCond();
   };
 
+  // ---------- datos bancarios (guardados en este dispositivo) ----------
+  // Prioridad: lo escrito en la app > js/config.local.js
+  const LS_BANCO = "cotizador.banco.v1";
+  try { const b = JSON.parse(localStorage.getItem(LS_BANCO)); if (b) C.banco = b; } catch {}
+  document.querySelectorAll("[data-b]").forEach((inp) => {
+    inp.value = (C.banco && C.banco[inp.dataset.b]) || "";
+    inp.addEventListener("input", () => {
+      C.banco = { ...(C.banco || {}), [inp.dataset.b]: inp.value.trim() };
+      try { localStorage.setItem(LS_BANCO, JSON.stringify(C.banco)); } catch {}
+      refrescar();
+    });
+  });
+  if (!C.banco || !C.banco.numero) $("#bancoEdit").open = true;
+
   // ---------- acciones de barra ----------
   $("#btnNueva").onclick = () => {
     if (!confirm("¿Crear una cotización nueva? Los cambios no guardados de la actual se perderán.")) return;
