@@ -144,9 +144,8 @@
       })),
       manoObra: (c.manoObra || []).map((m) => ({
         descripcion: m.descripcion ?? "",
-        cant: String(m.cant ?? ""),
-        unidad: m.unidad ?? "",
-        precio: m.precio === 0 || m.precio === "0" ? "" : String(m.precio ?? ""),
+        // Cotizaciones antiguas con cantidad: se guarda el monto ya multiplicado para no cambiar su total
+        precio: !+m.precio ? "" : String(m.cant ?? "").trim() ? String(Math.round(cantNum(m.cant) * num(m.precio))) : String(m.precio),
       })),
       montoGlobal: c.montoGlobal ?? "",
       montoGlobalEtiqueta: c.montoGlobalEtiqueta ?? C.etiquetaMontoGlobal,
@@ -175,8 +174,8 @@
     return { conPrecio, suma, total, conIva: Math.round(num(it.precio) * (1 + C.ivaPorcentaje / 100)) };
   }
   const calcSeccion = (s, tipo) => s.items.reduce((a, it) => a + calcItem(it, tipo).total, 0);
-  // Mano de obra: cantidad (horas, días…) × valor; sin cantidad cuenta como 1
-  const calcMO = (m) => (num(m.precio) > 0 ? Math.round(cantNum(m.cant) * num(m.precio)) : 0);
+  // Resumen de cobros: cada fila es un monto neto
+  const calcMO = (m) => (num(m.precio) > 0 ? Math.round(num(m.precio)) : 0);
   const totalMO = (c = q) => (c.manoObra || []).reduce((a, m) => a + calcMO(m), 0);
   function calcTotales(c = q) {
     const items = c.secciones.reduce((a, s) => a + calcSeccion(s, c.tipo), 0);
@@ -345,20 +344,17 @@
     inputs[inputs.length - 1].focus();
   };
 
-  // ---------- editor: mano de obra ----------
-  const nuevaMO = () => ({ descripcion: "", cant: "", unidad: "por hora", precio: "" });
+  // ---------- editor: resumen de cobros ----------
+  const nuevaMO = () => ({ descripcion: "", precio: "" });
   function pintarMO() {
     $("#manoObra").innerHTML = q.manoObra.length ? `
       <thead><tr>
-        <th>Trabajo</th><th style="width:10%" title="Horas, días o jornadas">Cant.</th>
-        <th style="width:19%">Unidad</th><th style="width:15%">Valor neto</th>
+        <th>Cobro</th><th style="width:20%">Valor neto</th>
         <th style="width:13%" class="r">Total</th><th style="width:7%"></th>
       </tr></thead>
       <tbody>${q.manoObra.map((m, i) => `
         <tr data-mi="${i}">
           <td><input data-k="descripcion" list="catalogoMO" value="${esc(m.descripcion)}" placeholder="Ej: Mecánico" /></td>
-          <td><input data-k="cant" spellcheck="false" value="${esc(m.cant)}" placeholder="1" /></td>
-          <td><input data-k="unidad" spellcheck="false" list="lstUnidades" value="${esc(m.unidad)}" placeholder="por hora" /></td>
           <td><input data-k="precio" type="number" step="any" min="0" value="${esc(m.precio)}" placeholder="—" /></td>
           <td class="r line-total">${calcMO(m) ? clp(calcMO(m)) : "—"}</td>
           <td class="nowrap">
@@ -378,7 +374,6 @@
       const ref = catalogoMO[m.descripcion.trim()];
       if (ref && !String(m.precio).trim()) {
         m.precio = ref.precio; tr.querySelector('[data-k="precio"]').value = ref.precio;
-        if (ref.unidad) { m.unidad = ref.unidad; tr.querySelector('[data-k="unidad"]').value = ref.unidad; }
       }
     }
     tr.querySelector(".line-total").textContent = calcMO(m) ? clp(calcMO(m)) : "—";
@@ -634,18 +629,16 @@
   }
   // Tabla aparte de mano de obra
   const cabeceraMO = `<thead><tr>
-      <th>Mano de obra</th><th class="c" style="width:10%">Cant.</th><th style="width:17%">Unidad</th>
-      <th class="r" style="width:15%">Valor Un.</th><th class="r" style="width:16%">Total</th>
+      <th>Resumen cobros</th><th class="r" style="width:16%">Valor neto</th>
     </tr></thead>`;
   function filasMO() {
     const lista = q.manoObra.filter((m) => m.descripcion.trim() || String(m.precio).trim());
     const filas = lista.map((m) => ({ tabla: "mo", tipo: "item", html: `<tr>
-      <td>${esc(m.descripcion)}</td><td class="c">${esc(m.cant)}</td><td>${esc(m.unidad)}</td>
-      <td class="r">${num(m.precio) > 0 ? clp(num(m.precio)) : ""}</td><td class="r">${calcMO(m) ? clp(calcMO(m)) : ""}</td>
+      <td>${esc(m.descripcion)}</td><td class="r">${calcMO(m) ? clp(calcMO(m)) : ""}</td>
     </tr>` }));
     const sub = totalMO();
     if (filas.length > 1 && sub)
-      filas.push({ tabla: "mo", tipo: "sub", html: `<tr class="sub"><td colspan="4">Subtotal mano de obra</td><td class="r">${clp(sub)}</td></tr>` });
+      filas.push({ tabla: "mo", tipo: "sub", html: `<tr class="sub"><td>Subtotal resumen cobros</td><td class="r">${clp(sub)}</td></tr>` });
     return filas;
   }
   function cierre(t) {
@@ -654,7 +647,7 @@
     const partes = [
       t.items && [servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)],
       // Una línea por cada cobro de mano de obra, con el nombre escrito en el editor
-      ...q.manoObra.filter((m) => calcMO(m)).map((m) => [m.descripcion.trim() || "Mano de obra", clp(calcMO(m))]),
+      ...q.manoObra.filter((m) => calcMO(m)).map((m) => [m.descripcion.trim() || "Cobro", clp(calcMO(m))]),
       t.global && [q.montoGlobalEtiqueta || "Monto global", clp(t.global)],
     ].filter(Boolean);
     if (partes.length > 1) {
