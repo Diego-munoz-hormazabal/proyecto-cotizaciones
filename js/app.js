@@ -653,13 +653,14 @@
     const servicios = q.tipo === "servicios";
     const partes = [
       t.items && [servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)],
-      t.mo && ["Mano de obra", clp(t.mo)],
+      // Una línea por cada cobro de mano de obra, con el nombre escrito en el editor
+      ...q.manoObra.filter((m) => calcMO(m)).map((m) => [m.descripcion.trim() || "Mano de obra", clp(calcMO(m))]),
       t.global && [q.montoGlobalEtiqueta || "Monto global", clp(t.global)],
     ].filter(Boolean);
     if (partes.length > 1) {
       filas.push(...partes, ["Total neto", clp(t.neto), "b"]);
     } else {
-      filas.push([(t.global ? q.montoGlobalEtiqueta : t.mo ? "Mano de obra" : "Total") + " neto", clp(t.neto), "b"]);
+      filas.push([(t.global ? q.montoGlobalEtiqueta : t.mo ? partes[0][0] : "Total") + " neto", clp(t.neto), "b"]);
     }
     filas.push([`IVA (${C.ivaPorcentaje}%)`, clp(t.iva)], ["Total neto + IVA", clp(t.total), "total"]);
     const totales = t.neto
