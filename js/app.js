@@ -627,26 +627,12 @@
     filas.forEach((f) => (f.tabla = "det"));
     return filas;
   }
-  // Tabla aparte de mano de obra
-  const cabeceraMO = `<thead><tr>
-      <th>Resumen cobros</th><th class="r" style="width:16%">Valor neto</th>
-    </tr></thead>`;
-  function filasMO() {
-    const lista = q.manoObra.filter((m) => m.descripcion.trim() || String(m.precio).trim());
-    const filas = lista.map((m) => ({ tabla: "mo", tipo: "item", html: `<tr>
-      <td>${esc(m.descripcion)}</td><td class="r">${calcMO(m) ? clp(calcMO(m)) : ""}</td>
-    </tr>` }));
-    const sub = totalMO();
-    if (filas.length > 1 && sub)
-      filas.push({ tabla: "mo", tipo: "sub", html: `<tr class="sub"><td>Subtotal resumen cobros</td><td class="r">${clp(sub)}</td></tr>` });
-    return filas;
-  }
   function cierre(t) {
     const filas = [];
     const servicios = q.tipo === "servicios";
     const partes = [
       t.items && [servicios ? "Servicios" : "Repuestos y materiales", clp(t.items)],
-      // Una línea por cada cobro de mano de obra, con el nombre escrito en el editor
+      // Una línea por cada cobro del resumen, con el nombre escrito en el editor
       ...q.manoObra.filter((m) => calcMO(m)).map((m) => [m.descripcion.trim() || "Cobro", clp(calcMO(m))]),
       t.global && [q.montoGlobalEtiqueta || "Monto global", clp(t.global)],
     ].filter(Boolean);
@@ -687,14 +673,14 @@
       </div>`;
   }
   function pagina(primera, filas, col, pag, conCierre, t) {
-    // Agrupa filas seguidas de la misma tabla (detalle / mano de obra), cada una con su encabezado
+    // Agrupa filas seguidas de la misma tabla (detalle), cada una con su encabezado
     const grupos = [];
     filas.forEach((f) => {
       const g = grupos[grupos.length - 1];
       if (g && g.tabla === f.tabla) g.filas.push(f); else grupos.push({ tabla: f.tabla, filas: [f] });
     });
     const tabla = grupos.map((g) =>
-      `<table class="detalle">${g.tabla === "mo" ? cabeceraMO : cabeceraTabla(col)}<tbody>${g.filas.map((f) => f.html).join("")}</tbody></table>`).join("");
+      `<table class="detalle">${cabeceraTabla(col)}<tbody>${g.filas.map((f) => f.html).join("")}</tbody></table>`).join("");
     return `
       <div class="page">
         ${primera ? cabeceraCompleta() + bloqueCliente() : cabeceraContinuacion()}
@@ -714,7 +700,7 @@
   function render() {
     const t = calcTotales();
     const col = columnas();
-    const filas = [...filasTabla(col), ...filasMO()];
+    const filas = filasTabla(col);
 
     // Reparte filas en hojas según lo que realmente cabe
     let html = "", pag = 1, i = 0;
